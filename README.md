@@ -46,6 +46,8 @@
 2. 방식과 음 세기를 고르고 **변환 시작**을 누릅니다. 화면을 닫아도 끝까지 합니다.
 3. 끝나면 "변환한 곡"에서 **듣고 다듬기**로 원곡과 견줘 고치거나, **악보로 만들기**로 바로 보냅니다.
 
+재생하면 실제 악기를 녹음한 소리로 들립니다("악보 만들기"의 미리보기도 같습니다). 게임에서 나는 소리와는 다르고, **실제 악기 소리로**를 끄면 전자음으로 들립니다.
+
 결과는 `results\노래이름\`에 저장됩니다.
 
 | 파일 | 내용 |
@@ -102,4 +104,4 @@
 
 ## 출처와 라이선스
 
-[DeFormer](https://github.com/facebookresearch/DeFormer), [Demucs](https://huggingface.co/adefossez/HTDemucs), [Dettato](https://github.com/kobimusic/dettato), [MuScriptor](https://github.com/muscriptor/muscriptor), [Basic Pitch](https://github.com/spotify/basic-pitch) 덕분에 만들 수 있었습니다. 검은사막 악보 파일의 형식은 [BDO Music Composer](https://github.com/CocoaMist/BDO_Music_Composer)를 참고했습니다. 각각의 라이선스는 [LICENSES.md](LICENSES.md)에 있습니다.
+[DeFormer](https://github.com/facebookresearch/DeFormer), [Demucs](https://huggingface.co/adefossez/HTDemucs), [Dettato](https://github.com/kobimusic/dettato), [MuScriptor](https://github.com/muscriptor/muscriptor), [Basic Pitch](https://github.com/spotify/basic-pitch) 덕분에 만들 수 있었습니다. 검은사막 악보 파일의 형식은 [BDO Music Composer](https://github.com/CocoaMist/BDO_Music_Composer)를 참고했습니다. 들려주는 악기 소리는 [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), [FreePats](https://freepats.zenvoid.org/), [VCSL](https://github.com/sgossner/VCSL)의 녹음입니다(CC0). 각각의 라이선스는 [LICENSES.md](LICENSES.md)에 있습니다.

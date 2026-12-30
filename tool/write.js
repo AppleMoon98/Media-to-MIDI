@@ -41,9 +41,9 @@ function review({ name, notes, drums, beat, dur, audio, loud, tool, more }) {
     title: name, tool, dur, beat: { bpm: beat.bpm, beat: beat.beat, phase: beat.phase, bar: beat.bar || 0, sure: !!beat.sure }, stems, loud,
     notes: notes.map(row), drums: drums.map(n => [x(n.a), n.key, n.vel]),
   };
-  const safe = s => s.replace(/</g, '\\u003c'), html = fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8');
-  for (const m of ['/*DATA*/', '/*MORE*/', '/*MIDI*/', '/*AUDIO*/', '<!--TITLE-->']) if (!html.includes(m)) throw new Error(`page.html에 ${m} 자리가 없습니다`);
-  return html.replace('<!--TITLE-->', () => name.replace(/[<>&]/g, ' ')).replace('/*MIDI*/', () => fs.readFileSync(path.join(__dirname, 'midi.js'), 'utf8')).replace('/*DATA*/', () => safe(JSON.stringify(data))).replace('/*MORE*/', () => safe(more)).replace('/*AUDIO*/', () => audio);
+  const safe = s => s.replace(/</g, '\\u003c'), code = f => fs.readFileSync(path.join(__dirname, f), 'utf8'), html = code('page.html');
+  for (const m of ['/*DATA*/', '/*MORE*/', '/*MIDI*/', '/*SOUND*/', '/*AUDIO*/', '<!--TITLE-->']) if (!html.includes(m)) throw new Error(`page.html에 ${m} 자리가 없습니다`);
+  return html.replace('<!--TITLE-->', () => name.replace(/[<>&]/g, ' ')).replace('/*MIDI*/', () => code('midi.js')).replace('/*SOUND*/', () => code('sounds.js')).replace('/*DATA*/', () => safe(JSON.stringify(data))).replace('/*MORE*/', () => safe(more)).replace('/*AUDIO*/', () => audio);
 }
 /* 확인 화면에서 음과 소리를 도로 꺼낸다 */
 function readReview(file) {

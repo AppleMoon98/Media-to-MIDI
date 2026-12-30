@@ -14,8 +14,11 @@
 | `tool/lib/muscriptor` | [MuScriptor](https://github.com/muscriptor/muscriptor) 코드 | Kyutai x Mirelo | MIT |
 | `tool/lib/mido` | [Mido](https://github.com/mido/mido) 코드 | Ole Martin Bjørndalen | MIT |
 | `engine/weights.f32` | [Basic Pitch](https://github.com/spotify/basic-pitch) 신경망의 값 | Spotify AB | Apache 2.0 (`engine/LICENSE-basic-pitch.txt`) |
+| `tool/sounds`의 피아노, 하프, 바이올린, 첼로, 콘트라베이스, 플루트, 클라리넷, 호른, 마림바, 종 | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE)의 녹음 | Versilian Studios | CC0 1.0 (자유 이용) |
+| `tool/sounds`의 통기타, 전기 기타, 베이스 | [FreePats](https://freepats.zenvoid.org/)의 녹음 (Spanish classical guitar, FSBS Electric Guitar Clean #1, Bass Guitar YR) | FreePats | CC0 1.0 (자유 이용) |
+| `tool/sounds`의 드럼과 타악기 | [VCSL](https://github.com/sgossner/VCSL)의 녹음 | Versilian Studios | CC0 1.0 (자유 이용) |
 
-`tool/lib`의 코드는 쓰지 않는 파일을 뺀 것 말고는 고치지 않았습니다. 라이선스 전문은 각 폴더의 `LICENSE`에 있습니다.
+`tool/lib`의 코드는 쓰지 않는 파일을 뺀 것 말고는 고치지 않았습니다. 라이선스 전문은 각 폴더의 `LICENSE`에 있습니다. `tool/sounds`의 녹음은 필요한 음만 골라 자르고 높이와 크기를 맞췄습니다. 통기타, 전기 기타, 베이스, 드럼의 파일은 [BDO Music Composer](https://github.com/CocoaMist/BDO_Music_Composer)가 릴리스에 올려 둔 CC0 소리 묶음에서 받았습니다. 게임에서 꺼낸 소리는 들어 있지 않습니다.
 
 ## 설치할 때 받는 모델 (이 저장소에는 없습니다)
 

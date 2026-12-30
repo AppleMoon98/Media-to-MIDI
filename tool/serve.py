@@ -24,7 +24,7 @@ IDLE = 180                  # 화면이 모두 닫히고 할 일도 없으면 �
 PAGE = '_듣기.html'
 HIDE = {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}      # 부르는 프로그램마다 검은 창이 번쩍이지 않게
 SOUND = {'.mp3', '.wav', '.flac', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wma', '.aif', '.aiff', '.mp4', '.m4v', '.mkv', '.webm', '.mov', '.avi', '.wmv', '.flv', '.ts'}
-FILES = {'/midi.js', '/score.js', '/scoreui.js'}      # 화면이 부르는 코드
+FILES = re.compile(r'/(midi|score|scoreui|sounds|sounds/\w+)\.js')      # 화면이 부르는 코드와 악기 소리
 
 
 class Bad(Exception):
@@ -166,8 +166,9 @@ def review(path):
     except IndexError:
         return old.encode()                              # 이 도구가 만든 화면이 아니면 그대로
     fill['<!--TITLE-->'] = re.sub('[<>&]', ' ', os.path.basename(path)[:-len(PAGE)])
-    with open(os.path.join(HERE, 'midi.js'), encoding='utf-8') as f:
-        fill['/*MIDI*/'] = f.read()
+    for mark, code in (('/*MIDI*/', 'midi.js'), ('/*SOUND*/', 'sounds.js')):
+        with open(os.path.join(HERE, code), encoding='utf-8') as f:
+            fill[mark] = f.read()
     with open(os.path.join(HERE, 'page.html'), encoding='utf-8') as f:
         return re.sub('|'.join(map(re.escape, fill)), lambda m: fill[m[0]], f.read()).encode()
 
@@ -437,8 +438,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if path == '/':
                 with open(os.path.join(HERE, 'app.html'), 'rb') as f:
                     self.reply(f.read(), 'text/html; charset=utf-8')
-            elif path in FILES:
-                with open(os.path.join(HERE, path[1:]), 'rb') as f:
+            elif FILES.fullmatch(path):
+                with open(inside(HERE, path[1:]), 'rb') as f:
                     self.reply(f.read(), 'text/javascript; charset=utf-8')
             elif path == '/api/ping':
                 self.reply({'app': 'song-to-midi', 'root': ROOT, 'gather': os.path.isdir(FIXED)})

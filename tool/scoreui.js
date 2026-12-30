@@ -152,28 +152,33 @@ function ScoreTabs({ $, el, say, head }) {
   $('mRoll').onclick = e => { if (M.res) seek(e.offsetX / $('mRoll').clientWidth * M.res.stats.length); };
   $('mRoll').onkeydown = e => { if (!M.res || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); seek(pos + (e.key === 'ArrowRight' ? 5000 : -5000)); };
 
-  /* 재생: 음 높이와 박자를 확인할 만큼만 간단한 소리로 낸다 */
-  let ac = null, timer = 0, frame = 0;
+  /* 재생: 실제 악기를 녹음한 소리(sounds.js)로 내고, 맞는 녹음이 없거나 꺼 두었으면 간단한 소리로 낸다 */
+  let ac = null, timer = 0, frame = 0; const NOTE = $('mNote').textContent;
   function stop() { if (ac) { ac.close(); ac = null; clearInterval(timer); cancelAnimationFrame(frame); } $('mPlay').textContent = '재생'; }
-  function play() {
+  async function play() {
     const { res } = M; if (!res) return; if (pos >= res.stats.length - 50) pos = 0;
-    ac = new AudioContext(); const A = ac, out = A.createDynamicsCompressor(), G = A.createGain(); G.gain.value = .32; G.connect(out); out.connect(A.destination);
+    ac = new AudioContext(); $('mPlay').textContent = '정지'; const A = ac, out = A.createDynamicsCompressor(), G = A.createGain(), H = A.createGain(); G.gain.value = .32; H.gain.value = .37; G.connect(out); H.connect(out); out.connect(A.destination);      // G: 간단한 소리, H: 녹음한 소리. 곡 32개에서 둘의 크기(K 가중)가 같아지게 맞췄다
     const hiss = A.createBuffer(1, A.sampleRate * .3, A.sampleRate), hd = hiss.getChannelData(0); for (let i = 0; i < hd.length; i++) hd[i] = Math.random() * 2 - 1;
-    const all = res.score.groups.flatMap(g => g.notes.map(n => ({ ...n, I: BDO.inst(g.id), vol: g.volume / 100 }))).sort((a, b) => a.s - b.s), t0 = A.currentTime + .08, from = pos; let i = all.findIndex(n => n.s >= from - 1); if (i < 0) i = all.length; $('mPlay').textContent = '정지';
+    const from = pos, all = res.score.groups.flatMap(g => { const I = BDO.inst(g.id); return g.notes.map(n => ({ ...n, I, vol: g.volume / 100, real: I.drum ? 'drums' : Real.game(I.id, n.p) })); }).filter(n => n.s >= from - 1 || (!n.I.drum && n.s + n.d > from + 50)).sort((a, b) => a.s - b.s);      // 앞에서 시작해 아직 울리는 음도 들려준다
+    const real = $('mReal').checked, need = real ? new Set(all.map(n => n.real).filter(Boolean)) : new Set(); if (need.size) { const ok = await Real.load(need); if (ac !== A) return; $('mNote').textContent = ok ? NOTE : '악기 소리 파일(tool 폴더의 sounds)을 찾지 못해 간단한 소리로 들려줍니다.'; }
+    const t0 = A.currentTime + .08; let i = 0;
     const drum = (n, t, g, v) => {
       const kick = n.p === 48 || n.p >= 77, tom = [53, 55, 57, 59, 60].includes(n.p);
       if (kick || tom) { const o = A.createOscillator(); o.frequency.setValueAtTime(kick ? 150 : 90 + n.p * 2, t); o.frequency.exponentialRampToValueAtTime(kick ? 45 : 80, t + .12); g.gain.setValueAtTime(v * 1.6, t); g.gain.exponentialRampToValueAtTime(.001, t + .2); o.connect(g); o.start(t); o.stop(t + .22); return; }
       const s = A.createBufferSource(), f = A.createBiquadFilter(), l = [54, 56].includes(n.p) ? .05 : [58, 61, 62].includes(n.p) ? .28 : .13; s.buffer = hiss; f.type = 'highpass'; f.frequency.value = [50, 51, 52, 49].includes(n.p) ? 1200 : 6000; g.gain.setValueAtTime(v * .7, t); g.gain.exponentialRampToValueAtTime(.001, t + l); s.connect(f); f.connect(g); s.start(t); s.stop(t + l);
     };
     const voice = n => {
-      const t = Math.max(A.currentTime, t0 + (n.s - from) / 1000), g = A.createGain(), v = (n.v / 127) ** 1.5 * n.vol * .5; g.connect(G); if (n.I.drum) return drum(n, t, g, v);
-      const d = Math.max(.05, n.d / 1000), o = A.createOscillator(), id = n.I.id, held = n.I.fam === '관' || id === 18 || id === 8 || (id >= 20 && id < 36); o.type = n.I.fam === '관' ? 'sine' : id === 18 || id === 8 || (id >= 32 && id < 39) ? 'sawtooth' : 'triangle'; o.frequency.value = 440 * 2 ** ((n.p - 69) / 12);
+      const s = t0 + (n.s - from) / 1000, t = Math.max(A.currentTime, s), d = Math.max(.05, s + n.d / 1000 - t);
+      if (real && n.real && Real.ready(n.real)) return n.I.drum ? Real.hit(A, H, Real.set(n.I.id, n.p), .5 * (n.v / 127) ** 1.5 * n.vol / .7, t) : Real.note(A, H, n.real, n.p, (n.v / 100) ** 1.5 * n.vol / .7, t, t + d, t - s);
+      const g = A.createGain(), v = (n.v / 127) ** 1.5 * n.vol * .5; g.connect(G); if (n.I.drum) return drum(n, t, g, v);
+      const o = A.createOscillator(), id = n.I.id, held = n.I.fam === '관' || id === 18 || id === 8 || (id >= 20 && id < 36); o.type = n.I.fam === '관' ? 'sine' : id === 18 || id === 8 || (id >= 32 && id < 39) ? 'sawtooth' : 'triangle'; o.frequency.value = 440 * 2 ** ((n.p - 69) / 12);
       const k = o.type === 'sawtooth' ? .4 : 1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + (held ? .03 : .005)); if (held) g.gain.setValueAtTime(v * k, t + Math.max(.03, d - .02)); else g.gain.exponentialRampToValueAtTime(Math.max(.0005, v * k * .25), t + Math.max(.02, d)); g.gain.linearRampToValueAtTime(0, t + d + .06); o.connect(g); o.start(t); o.stop(t + d + .08);
     };
-    const L = res.stats.length, tick = () => { if (ac !== A) return; const till = from + (A.currentTime - t0) * 1000 + 400; while (i < all.length && all[i].s < till) voice(all[i++]); }; tick(); timer = setInterval(tick, 60);
+    const L = res.stats.length, tick = () => { if (ac !== A) return; const till = from + (A.currentTime - t0) * 1000 + 1600; while (i < all.length && all[i].s < till) voice(all[i++]); }; tick(); timer = setInterval(tick, 60);      // 창이 가려지면 이 함수가 1초에 한 번만 불리므로 넉넉히 앞서 예약한다
     const move = () => { if (ac !== A) return; pos = Math.max(from, from + (A.currentTime - t0) * 1000); if (pos >= L) { stop(); pos = 0; needle(); return; } needle(); frame = requestAnimationFrame(move); }; move();
   }
   $('mPlay').onclick = () => (ac ? stop() : play());
+  $('mReal').checked = LS.get('실제 악기 소리') !== '0'; $('mReal').onchange = () => { LS.set('실제 악기 소리', $('mReal').checked ? '1' : '0'); $('mNote').textContent = NOTE; if (ac) seek(pos); };
 
   /* 저장 */
   let held = null;      // 작성자 이름이 비어 있어 저장하지 않고 기다리는 곡들
