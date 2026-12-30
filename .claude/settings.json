@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/tool/app.html)",
+      "Edit(/tool/app.html)",
+      "Read(/tool/scoreui.js)",
+      "Edit(/tool/scoreui.js)"
+    ]
+  }
+}

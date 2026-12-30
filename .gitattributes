@@ -1,0 +1,8 @@
+* text=auto eol=lf
+# 줄 끝이 바뀌면 한글이 든 bat이 깨진다
+*.bat -text
+# 메모장에서 열 설명서
+README.txt -text
+*.f32 binary
+*.wasm binary
+*.png binary
