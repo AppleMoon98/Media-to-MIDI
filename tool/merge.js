@@ -1,7 +1,7 @@
 /*
  * merge.js: 들은 것에서 음을 골라 MIDI로 쓴다. convert.py가 부른다.
  *
- *   node tool/merge.js 작업폴더 결과폴더 곡이름 [원곡파일] [세기] [ask]      세기: keep, top, top:5(센 음 5%를 빼고), all
+ *   node tool/merge.js 작업폴더 결과폴더 곡이름 [원곡파일] [세기] [ask] [wet]      세기: keep, top, top:5(센 음 5%를 빼고), all
  *
  * ask를 붙이면 convert.py에 몇 번 묻는다. 한 줄로 내보내고, 한 줄로 된 답(JSON)을 표준 입력으로 받을 때까지 기다린다.
  *   @음 { notes, left }                             -> { who, left: 음마다 [악기 이름, 크기(dB)], feel } (group.py). notes와 left는 [[시작, 끝, 건반], ...]이고,
@@ -9,13 +9,14 @@
  *   @가림 [[시작, 끝, 건반, 악기 이름], ...]            -> 다른 악기의 긴 음에 가려져 빠진 가락 (group.py의 beneath). 정밀 방식에서만 묻는다
  *   @노래 [[시작, 끝, 건반, 세기, 악기 이름], ...]       -> 보컬 파트에서 고칠 것 (voice.py). 보컬 음이 있을 때만 묻는다
  * 붙이지 않으면 judge.js가 어림한 악기를 그대로 쓰고, 세기도 그 악기 조각의 순간 크기로 어림한다.
+ * wet을 붙이면 에코와 리버브를 줄인 소리를 보지 않고 원래 소리만으로 고른다. 메아리도 음으로 적힐 수 있다.
  *
  * 작업폴더에 있어야 할 것 (소리는 모두 원곡과 길이가 같다)
  *   원본.wav        원곡
  *   정보.json       어떻게 나눴는지. model이 fast면 빠른 방식(4조각), 아니면 정밀 방식(12조각)
  *   조각/이름.flac   나눈 소리. drums는 꼭 있어야 한다
  *   들은것.bin       Dettato가 소리마다 들은 것 (listen.py)
- *   효과줄인것.bin   에코와 리버브를 줄인 소리에서 들은 것 (dry.py)
+ *   효과줄인것.bin   에코와 리버브를 줄인 소리에서 들은 것 (dry.py). wet이면 없어도 된다
  *   드럼.json        MuScriptor가 드럼 조각을 듣고 적은 것 [[초, 건반], ...]. 없어도 된다
  *   드럼2.json       그것을 dettato-drums가 들은 것과 견줘 고른 것 { hits: [[초, 건반, 크기(dB)], ...] } (kit.py). 없거나 hits가 비었으면 드럼.json을 쓴다
  *
@@ -48,12 +49,12 @@ function mono(file) {
   for (let j = 0; j < c; j++) { const d = a.getChannelData(j); for (let i = 0; i < n; i++) y[i] += d[i] / c; }
   return { y, rate: a.sampleRate };
 }
-/* 원곡과 작업폴더 -> judge.js가 쓰는 song */
-async function read(file, work) {
+/* 원곡과 작업폴더 -> judge.js가 쓰는 song. wet: 효과를 줄인 소리를 보지 않는다 */
+async function read(file, work, wet = false) {
   const { y, rate } = mono(file), loud = { mix: new J.Loud(y, rate) }, dir = path.join(work, '조각');
   for (const f of fs.readdirSync(dir)) if (/\.flac$/i.test(f)) loud[path.parse(f).name] = new J.Loud(mono(path.join(dir, f)).y);
   const old = await C.listen(await C.openEngine(), { sampleRate: rate, length: y.length, numberOfChannels: 1, getChannelData: () => y }, false), { beat, notes } = C.settle(old, { sens: 50 });
-  const maps = { ...J.readHeard(path.join(work, '들은것.bin')), ...J.readHeard(path.join(work, '효과줄인것.bin')) }, dur = y.length / rate;
+  const heard = J.readHeard(path.join(work, '들은것.bin')), maps = { ...heard, ...(wet ? { dry: J.plain(heard) } : J.readHeard(path.join(work, '효과줄인것.bin'))) }, dur = y.length / rate;
   return { maps, loud, old, beat: beat.sure ? beat : findBeat(maps, rawDrums(work), dur, notes) || beat, dur };
 }
 /* 드럼 타격 [[초, 건반, 크기(dB, 모르면 없음)], ...] */
@@ -159,8 +160,8 @@ async function sing(beat, notes) {
   return out.sort((x, y) => x.a - y.a || x.key - y.key);
 }
 async function main() {
-  const [work, outDir, name, origin, force = 'keep', how] = process.argv.slice(2), [way, skip] = force.split(':'), here = f => path.join(work, f), fast = JSON.parse(fs.readFileSync(here('정보.json'), 'utf8')).model === 'fast';
-  const song = await read(here('원본.wav'), work), { beat } = song;
+  const [work, outDir, name, origin, force = 'keep', how, wet] = process.argv.slice(2), [way, skip] = force.split(':'), here = f => path.join(work, f), fast = JSON.parse(fs.readFileSync(here('정보.json'), 'utf8')).model === 'fast';
+  const song = await read(here('원본.wav'), work, wet === 'wet'), { beat } = song;
   const seen = {};
   let notes = choose(song, J.openJudge(fast ? 'fast' : 'precise'), null, undefined, seen), left = [], feel = null;
   if (!notes.length) throw new Error('음을 하나도 찾지 못했습니다. 소리가 없는 파일이거나 음정이 없는 소리입니다.');
@@ -170,7 +171,7 @@ async function main() {
   left = left.filter(n => !notes.some(o => o.key === n.key && Math.abs(o.a - n.a) < 0.055));      // 가려진 가락이나 노래로 이미 채워 넣은 자리
   const drums = drumNotes(song, rawDrums(work));
   fs.mkdirSync(outDir, { recursive: true });
-  const made = W.writeAll({ outDir, name, notes, drums, beat, dur: song.dur, origin, loud: { way, skip: +skip || 0 }, left, feel: lineUp(feel, [...notes, ...left]) }), say = t => process.stdout.write(t + '\n');
+  const made = W.writeAll({ outDir, name, notes, drums, beat, dur: song.dur, origin, loud: { way, skip: +skip || 0 }, wet: wet === 'wet', left, feel: lineUp(feel, [...notes, ...left]) }), say = t => process.stdout.write(t + '\n');
   say(`음표 ${notes.length}개, 드럼 ${drums.length}개, ${+beat.bpm.toFixed(2)} BPM${beat.sure ? '' : ' (일정한 박자를 찾지 못해 시작 시각을 원곡 그대로 둠)'}`);
   for (const f of made) say(`@파일 ${f}`);
 }

@@ -1,5 +1,5 @@
 """
-노래 파일을 MIDI로 바꾼다. 악기를 나누고, 조각마다, 그리고 에코와 리버브를 줄인 소리에서도 음을 들은 뒤, 진짜 음만 골라 악기를 정하고, 노래가 있으면 보컬을 다듬어 합친다.
+노래 파일을 MIDI로 바꾼다. 악기를 나누고, 조각마다, 그리고 에코와 리버브를 줄인 소리에서도 음을 들은 뒤(--wet이면 원래 소리만), 진짜 음만 골라 악기를 정하고, 노래가 있으면 보컬을 다듬어 합친다.
 보통은 화면(serve.py와 app.html)이 부른다. 명령으로 바로 쓸 수도 있다.
 
   python tool/convert.py 노래.mp4 [다른노래.mp3 ...]
@@ -8,6 +8,7 @@
   --fast       빠른 방식. 12조각 대신 4조각(드럼, 베이스, 보컬, 나머지)으로 나눈다. 게임을 켜 둔 채로도 된다
   --small      보통 방식. 정밀 방식처럼 12조각으로 나누지만 작은 모델을 쓴다. 더 빠르고 그래픽 메모리도 덜 든다
   --no-drums   드럼 트랙을 만들지 않는다
+  --wet        리버브와 에코를 줄인 소리를 듣지 않는다. 울림과 메아리도 음으로 적힐 수 있다. 결과 폴더의 이름에 (효과 그대로)가 붙는다
   --again      전에 나눠 둔 조각이 있어도 처음부터 다시 나눈다
   --quiet      끝난 뒤 결과 창을 열지 않는다
   --loud 세기   MIDI의 음 세기. keep 그대로(기본), top 가장 센 음을 127로 올리고 그만큼 모두 더하기,
@@ -17,6 +18,7 @@
   --json       진행 상황을 한 줄에 하나씩 JSON으로 알린다 (화면이 읽는다)
 
 결과는 results/노래이름/ (보통 방식은 results/노래이름 (보통 방식)/, 빠른 방식은 results/노래이름 (빠른 방식)/) 에, 나눈 소리는 stems/노래이름/ 에 남는다.
+--wet으로 만든 것은 results/노래이름 (효과 그대로)/, results/노래이름 (효과 그대로) (보통 방식)/ 처럼 따로 남는다. 나눈 소리는 함께 쓴다.
 같은 노래를 다시 넣으면 나누기와 듣기를 건너뛴다.
 필요한 것: NVIDIA 그래픽카드, PyTorch(CUDA), Node.js, ffmpeg. 모델은 models/ 에 있어야 한다('처음 설치.bat'이 받아 준다).
 """
@@ -33,6 +35,7 @@ MODEL = {
     'fast': (os.path.join(MODELS, 'demucs', '955717e8.safetensors'), 2.7, 0.1),
 }
 PLACE = {'big': ('', ''), 'small': ('보통', ' (보통 방식)'), 'fast': ('빠른', ' (빠른 방식)')}      # 방식마다 나눈 소리를 두는 하위 폴더, 결과 폴더의 이름 뒤에 붙는 말. serve.py도 함께 쓴다
+WET = ' (효과 그대로)'      # 리버브와 에코를 줄이지 않고 만든 결과 폴더의 이름에, 방식의 이름 앞에 붙는 말. serve.py도 함께 쓴다
 EAR = [os.path.join(MODELS, d, f) for d in ('dettato', 'dettato-grouper') for f in ('model.safetensors', 'config.json')]
 DRUMS = [os.path.join(MODELS, 'MuScriptor', f) for f in ('model.safetensors', 'config.json')]      # 없어도 된다. 있으면 드럼이 더 정확하다
 KIT = [os.path.join(MODELS, 'dettato-drums', f) for f in ('model.safetensors', 'config.json')]
@@ -221,7 +224,7 @@ def split4(wav, folder):
 
 # ---------- 듣기 ----------
 def hear(source, parts, out, dry_out):
-    """원곡, 드럼을 뺀 것, 드럼과 베이스를 뺀 것(정밀 방식만), 조각마다, 그리고 에코와 리버브를 줄인 소리를 Dettato에 들려준다. 전에 들어 둔 것은 건너뛴다"""
+    """원곡, 드럼을 뺀 것, 드럼과 베이스를 뺀 것(정밀 방식만), 조각마다, 그리고 에코와 리버브를 줄인 소리(dry_out이 있을 때만)를 Dettato에 들려준다. 전에 들어 둔 것은 건너뛴다"""
     import numpy as np, soundfile as sf, torch, dry, listen
     read = lambda f: sf.read(f, dtype='float32', always_2d=True)[0].mean(1)
     mix, part = read(source), {f[:-5]: read(os.path.join(parts, f)) for f in sorted(os.listdir(parts)) if f.endswith('.flac')}
@@ -233,7 +236,7 @@ def hear(source, parts, out, dry_out):
     bar = Progress('음 듣기')
     bar.at(0, 1)
     with hushed():
-        if not listen.heard(dry_out, dry.MARK):
+        if dry_out and not listen.heard(dry_out, dry.MARK):
             quiet, echo = dry.make(rest, {k: y[:n] for k, y in tune.items() if k != 'bass'}, RATE, dev)
             todo.append((dry_out, {'dry': quiet}, dry.MARK, {'echo': echo}))
             torch.cuda.empty_cache()
@@ -291,10 +294,10 @@ def convert(song, opt):
     name, mark = os.path.splitext(os.path.basename(song))[0].strip().rstrip('.'), fingerprint(song)
     home = lambda k: os.path.normpath(os.path.join(os.path.abspath(opt.stems), name, PLACE[k][0]))
     kind = 'fast' if opt.fast else 'small' if opt.small else 'big'
-    say(f'\n{name}{PLACE[kind][1]}')
+    say(f'\n{name}{WET if opt.wet else ""}{PLACE[kind][1]}')
     if opt.again or not kept(home(kind), mark, kind):
         kind = room(kind)
-    work, out = home(kind), os.path.join(ROOT, 'results', name + PLACE[kind][1])
+    work, out = home(kind), os.path.join(ROOT, 'results', name + (WET if opt.wet else '') + PLACE[kind][1])
     parts, source = os.path.join(work, '조각'), os.path.join(work, '원본.wav')
     os.makedirs(parts, exist_ok=True)
     try:
@@ -333,10 +336,10 @@ def steps(song, name, mark, kind, opt, work, parts, source, out):
     else:
         say('  전에 나눠 둔 조각을 씁니다. (처음부터 다시 나누려면 --again)')
     tidy()
-    if not (listen.heard(ears) and listen.heard(dried, dry.MARK)):
-        hear(source, parts, ears, dried)
+    if not (listen.heard(ears) and (opt.wet or listen.heard(dried, dry.MARK))):
+        hear(source, parts, ears, None if opt.wet else dried)
         tidy()
-    if echo := listen.about(dried).get('echo'):
+    if echo := not opt.wet and listen.about(dried).get('echo'):
         say('  에코를 찾아 줄였습니다. (' + ', '.join(f'{g:.2f}초 간격' for g in sorted(set(echo.values()))) + ')')
     if opt.no_drums:
         for f in (drums, best):
@@ -354,7 +357,7 @@ def steps(song, name, mark, kind, opt, work, parts, source, out):
             step_back()
             kit.write(source, part, raw, best, MODELS)
             bar.end()
-    made = [] if opt.split else merge(work, out, name, song, opt.loud)
+    made = [] if opt.split else merge(work, out, name, song, opt.loud, opt.wet)
     if JSON:
         tell(made=made, took=round(time.time() - t0))
         return made
@@ -364,15 +367,15 @@ def steps(song, name, mark, kind, opt, work, parts, source, out):
     return made
 
 
-def merge(work, out, name, song, loud):
+def merge(work, out, name, song, loud, wet=False):
     """음을 고르고(merge.js), 음마다 악기와 크기를 정하고(group.py), 보컬을 다듬고(voice.py), MIDI로 쓴다(다시 merge.js)"""
     import group, voice
-    asked = {'@음': ('악기 정하기', lambda d, bar: name_notes(d['notes'], os.path.join(work, '원본.wav'), work, bar.at, d['left'])), '@가림': ('가려진 가락 찾기', lambda notes, bar: group.beneath(notes, work)),
+    asked = {'@음': ('악기 정하기', lambda d, bar: name_notes(d['notes'], os.path.join(work, '원본.wav'), work, bar.at, d['left'], '악기 (효과 그대로).json' if wet else '악기.json')), '@가림': ('가려진 가락 찾기', lambda notes, bar: group.beneath(notes, work)),
              '@노래': ('보컬 다듬기', lambda notes, bar: voice.mend(notes, work))}
     bar, lines = Progress('음 고르기'), []
     bar.at(0, 1)
     with tempfile.TemporaryFile() as errors:
-        p = subprocess.Popen(['node', '--max-old-space-size=6000', os.path.join(HERE, 'merge.js'), work, out, name, song, loud, 'ask'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, text=True, encoding='utf-8')
+        p = subprocess.Popen(['node', '--max-old-space-size=6000', os.path.join(HERE, 'merge.js'), work, out, name, song, loud, 'ask', *(['wet'] if wet else [])], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, text=True, encoding='utf-8')
         try:
             for line in p.stdout:
                 what, _, data = line.partition(' ')
@@ -399,17 +402,17 @@ def merge(work, out, name, song, loud):
     return [l[4:] for l in lines if l.startswith('@파일 ')]
 
 
-def name_notes(notes, source, work, tell, left=None):
+def name_notes(notes, source, work, tell, left=None, saved='악기.json'):
     """음마다 어느 악기인지, 얼마나 큰지. left(버린 음)도 주면 그것과, 확인 화면에서 비슷한 음을 찾을 자료까지(group.py의 decide). 게임 때문에 그래픽 메모리가 모자라면 프로세서로 한다(4분 노래에 3분쯤 더 걸린다)"""
     import torch, group
     if spare() >= NAMING:
         try:
             with hushed():
-                return group.decide(notes, source, work, MODELS, 'cuda', tell, left)
+                return group.decide(notes, source, work, MODELS, 'cuda', tell, left, saved)
         except torch.cuda.OutOfMemoryError:
             torch.cuda.empty_cache()
     with hushed():
-        return group.decide(notes, source, work, MODELS, step_back(), tell, left)
+        return group.decide(notes, source, work, MODELS, step_back(), tell, left, saved)
 
 
 def pick():
@@ -438,7 +441,7 @@ def main():
         sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('songs', nargs='*')
-    for flag in ('pick', 'fast', 'small', 'no-drums', 'again', 'quiet', 'split', 'json'):
+    for flag in ('pick', 'fast', 'small', 'no-drums', 'wet', 'again', 'quiet', 'split', 'json'):
         p.add_argument('--' + flag, action='store_true')
     p.add_argument('--stems', default=os.path.join(ROOT, 'stems'))
     p.add_argument('--loud', type=strength, default='keep')

@@ -51,6 +51,13 @@ function readHeard(file) {
   for (const [name, T] of head.sounds) { const n = T * KEYS; maps[name] = { T, on: a.subarray(o, o + n), fr: a.subarray(o + n, o + 2 * n), off: a.subarray(o + 2 * n, o + 3 * n) }; o += 3 * n; }
   return maps;
 }
+/* 효과를 줄이지 않기로 했을 때 줄인 소리의 자리에 넣을 원래 소리(드럼과 베이스를 뺀 것). 빠른 방식은 그것을 따로 듣지 않으므로, 나머지와 보컬 조각에서 들은 것 가운데 뚜렷한 쪽으로 채운다 */
+function plain(maps) {
+  if (maps.rest || !maps.other) return maps.rest || maps.nodrum;
+  const l = [maps.other, maps.vocals].filter(Boolean), T = Math.min(...l.map(m => m.T)), out = { T };
+  for (const w of ['on', 'fr', 'off']) { const to = out[w] = new Uint16Array(T * KEYS); for (const m of l) for (let i = 0; i < to.length; i++) if (m[w][i] > to[i]) to[i] = m[w][i]; }
+  return out;
+}
 const dB = x => 10 * Math.log10(x + 1e-12);
 /* 소리의 크기. 1ms마다의 에너지를 쌓아 두어 어느 순간이든 바로 잰다 */
 class Loud {
@@ -275,7 +282,7 @@ function pick(song, cands, probs, end, thr = RULE.thr) {
  * 그 건반이 울리고 있나(0~1). 전체 소리 가운데 두 번째로 뚜렷한 것과 조각 가운데 가장 뚜렷한 것을 견줘 작은 쪽을 쓴다. 한 군데서만 들린 것은 믿지 않는다
  */
 function ringing(maps) {
-  const W = [...WHOLE, DRY].filter(s => maps[s]).map(s => maps[s].fr), S = STEMS.filter(s => maps[s]).map(s => maps[s].fr);
+  const W = [...new Set([...WHOLE, DRY].map(s => maps[s]).filter(Boolean))].map(m => m.fr), S = STEMS.filter(s => maps[s]).map(s => maps[s].fr);
   const ring = (t, k) => {
     const i = t * KEYS + k;
     let a = 0, b = 0, c = 0;
@@ -423,4 +430,4 @@ function sustain(song, notes) {
   return notes.map(n => (longer.has(n) ? { ...n, b: longer.get(n) } : n));
 }
 
-module.exports = { HOP, STEMS, RULE, Loud, dB, levelOf, readHeard, gather, weigh, endings, openJudge, rate, pick, leftover, carry, sustain, bestEnd, onLine };
+module.exports = { HOP, STEMS, RULE, Loud, dB, levelOf, readHeard, plain, gather, weigh, endings, openJudge, rate, pick, leftover, carry, sustain, bestEnd, onLine };

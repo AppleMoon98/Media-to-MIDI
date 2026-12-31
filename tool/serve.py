@@ -11,7 +11,7 @@
 """
 import ctypes, filecmp, hashlib, http.server, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser
 import convert
-from convert import PLACE
+from convert import PLACE, WET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -153,7 +153,7 @@ def peek(path):
     vel = [0] * 128
     for v in [n[3] for n in d['notes']] + [n[2] for n in d['drums']]:
         vel[v] += 1
-    return {'name': d['title'], 'length': d['dur'], 'bpm': d['beat']['bpm'], 'notes': len(d['notes']), 'drums': len(d['drums']), 'vel': vel, 'loud': d.get('loud') or {'way': 'keep', 'skip': 0}, 'tool': d.get('tool'), 'parts': sorted({d['stems'][n[5]] for n in d['notes']})}
+    return {'name': d['title'], 'length': d['dur'], 'bpm': d['beat']['bpm'], 'notes': len(d['notes']), 'drums': len(d['drums']), 'vel': vel, 'loud': d.get('loud') or {'way': 'keep', 'skip': 0}, 'tool': d.get('tool'), 'wet': bool(d.get('wet')), 'parts': sorted({d['stems'][n[5]] for n in d['notes']})}
 
 
 def review(path):
@@ -211,7 +211,7 @@ def gather(folder, record):
         raise ValueError
     name, edits = os.path.basename(path)[:-5], sum(n[6] != n[7] or n[5] != n[8] for n in rows)
     kind = kind_of(name)
-    song = name.removesuffix(PLACE[kind][1])
+    song = name.removesuffix(PLACE[kind][1]).removesuffix(WET)
     try:
         with open(os.path.join(STEMS, song, PLACE[kind][0], '정보.json'), encoding='utf-8') as f:
             info = json.load(f)
@@ -256,7 +256,7 @@ class Desk:
 
     def view(self):
         with self.cond:
-            return {'now': time.time(), 'kinds': list(PLACE), 'have': have(), 'gather': os.path.isdir(FIXED), 'rev': self.rev, 'last': self.last, 'tray': self.tray, 'jobs': [{k: v for k, v in j.items() if k != 'path'} for j in self.jobs]}
+            return {'now': time.time(), 'kinds': list(PLACE), 'wet': True, 'have': have(), 'gather': os.path.isdir(FIXED), 'rev': self.rev, 'last': self.last, 'tray': self.tray, 'jobs': [{k: v for k, v in j.items() if k != 'path'} for j in self.jobs]}
 
     def put(self, name):
         path = inside(SONGS, name)
@@ -268,14 +268,14 @@ class Desk:
                 self.tray.append({'file': name, 'name': song_name(path), 'length': sec})
         self.changed()
 
-    def start(self, kind, drums, loud):
+    def start(self, kind, drums, loud, wet=False):
         way, skip = loud_of(loud)
         with self.cond:
             if not self.tray:
                 raise Bad('먼저 노래를 넣어 주세요.')
             paths = [inside(SONGS, t['file']) for t in self.tray]      # 하나라도 없으면 아무것도 시작하지 않는다
             for t, path in zip(self.tray, paths):
-                self.jobs.append({'id': self.next, 'file': t['file'], 'name': t['name'], 'length': t['length'], 'path': path, 'kind': kind, 'fast': kind == 'fast', 'drums': bool(drums), 'way': way, 'skip': skip, 'state': 'wait', 'step': None, 'done': 0, 'total': 1, 'began': None, 'text': ''})
+                self.jobs.append({'id': self.next, 'file': t['file'], 'name': t['name'], 'length': t['length'], 'path': path, 'kind': kind, 'fast': kind == 'fast', 'drums': bool(drums), 'wet': bool(wet), 'way': way, 'skip': skip, 'state': 'wait', 'step': None, 'done': 0, 'total': 1, 'began': None, 'text': ''})
                 self.next += 1
             self.tray = []
         self.changed()
@@ -331,7 +331,7 @@ class Desk:
     def run(self, j):
         python = os.path.join(os.path.dirname(sys.executable), 'python.exe')
         cmd = [python if os.path.exists(python) else sys.executable, '-u', os.path.join(HERE, 'convert.py'), j['path'], '--json', '--quiet', '--loud', f"{j['way']}:{j['skip']}" if j['way'] == 'top' else j['way']]
-        cmd += {'small': ['--small'], 'fast': ['--fast']}.get(j['kind'], []) + ['--no-drums'] * (not j['drums'])
+        cmd += {'small': ['--small'], 'fast': ['--fast']}.get(j['kind'], []) + ['--no-drums'] * (not j['drums']) + ['--wet'] * j['wet']
         with tempfile.TemporaryFile() as err:
             p = self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, stdin=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace', cwd=ROOT, **HIDE)
             made = why = None
@@ -523,7 +523,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     desk.tray = [t for t in desk.tray if t['file'] != d['file']]
                 desk.changed()
             elif url.path == '/api/start':
-                desk.start(asked(d) or 'big', d['drums'], d['loud'])
+                desk.start(asked(d) or 'big', d['drums'], d['loud'], d.get('wet', False))
             elif url.path == '/api/cancel':
                 desk.cancel(d['id'])
             elif url.path == '/api/again':

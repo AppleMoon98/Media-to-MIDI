@@ -215,13 +215,13 @@ def place(first, alike, kinds, all_alike):
     return out
 
 
-def decide(notes, source, work, models, dev='cuda', tell=lambda done, total: None, left=None):
+def decide(notes, source, work, models, dev='cuda', tell=lambda done, total: None, left=None, saved='악기.json'):
     """
-    notes: [[시작, 끝(초), 건반], ...]. 음마다 [조각 이름, 크기(dB)]를 돌려준다. 같은 음을 또 물으면 전에 정해 둔 것을 쓴다.
+    notes: [[시작, 끝(초), 건반], ...]. 음마다 [조각 이름, 크기(dB)]를 돌려준다. 같은 음을 또 물으면 전에 정해 둔 것(work의 saved)을 쓴다.
     left(버린 음)도 주면 { who: 고른 음마다, left: 버린 음마다, feel: 소리결 }을 돌려준다. 고른 음의 답은 left가 있든 없든 같다.
       소리결은 notes와 left를 이어 붙인 순서다. like: 음마다 특징 wide개(-127~127), sign: 음마다 kinds만큼의 근거(0~255), db: 음마다 [막 쳤을 때, 다 커졌을 때]
     """
-    keep = os.path.join(work, '악기.json')
+    keep = os.path.join(work, saved)
     mark, more = (hashlib.sha1((VERSION + json.dumps(x)).encode()).hexdigest() for x in (notes, [notes, left]))
     try:
         with open(keep, encoding='utf-8') as f:

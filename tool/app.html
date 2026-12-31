@@ -80,14 +80,15 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <label>방식<select id="oWay"><option value="big">정밀하게 (4분 노래에 20분쯤)</option><option value="small">보통으로 (4분 노래에 13분쯤)</option><option value="fast">빠르게 (4분 노래에 3분쯤)</option></select></label>
 <label>음 세기<select id="oLoud"></select></label>
 <label id="lSkip">유난히 센 음 제외하고 계산<select id="oSkip"></select></label></div>
-<div class="chk"><label><input type="checkbox" id="oDrum" checked><span id="oDrumT">드럼도 적기</span></label></div>
+<div class="chk"><label><input type="checkbox" id="oDrum" checked><span id="oDrumT">드럼도 적기</span></label><label><input type="checkbox" id="oDry" checked><span id="oDryT">리버브와 에코 줄이기</span></label></div>
+<p class="sub" id="wetT" style="margin-top:8px" hidden>울림과 메아리도 음으로 적힐 수 있습니다. 결과는 "효과 그대로"라고 표시해 따로 저장하므로, 줄인 것과 견줘 볼 수 있습니다.</p>
 <p class="sub" id="gpu"></p></section>
 <section class="card" id="jobs" aria-labelledby="hJobs" hidden><h2 id="hJobs">변환하는 중</h2><ul class="rows" id="jobsL"></ul></section>
 <section class="card" id="past" aria-labelledby="hPast" hidden><h2 id="hPast">변환한 곡</h2><p class="sub" id="oldNote" style="margin-bottom:10px" hidden>"예전 도구로 변환함"이 붙은 곡은 그 뒤에 도구가 나아졌습니다. 같은 방식으로 다시 변환하면 새 결과로 바뀝니다. 나눠 둔 소리를 다시 쓰므로 금방 끝납니다.</p><ul class="rows" id="pastL"></ul><button type="button" class="more" id="bMore" hidden></button></section>
 <details class="card"><summary>알아두기</summary>
 <p><b>음 세기</b>는 "세기 올리기" 탭과 같은 규칙입니다. 가장 센 음을 127로 올리고, 올라간 만큼 나머지 음에도 똑같이 더합니다. 대부분의 곡은 가장 센 음이 이미 127에 가까워서, 유난히 센 음을 몇 % 빼고 계산해야 실제로 커집니다. 뺀 음은 127에서 멈춥니다. 원래 세기는 따로 남아 있어 언제든 되돌릴 수 있습니다.</p>
 <p><b>정밀하게</b>와 <b>보통으로</b>는 소리를 12가지로, <b>빠르게</b>는 4가지로 나눈 뒤 음마다 어느 악기인지 정합니다. 정밀한 쪽이 가장 정확하지만 그래픽 메모리가 5.6GB 필요해서 게임을 꺼야 합니다. 보통은 더 작은 모델로 나눠서 시간이 덜 걸리고 4.5GB면 됩니다. 빠른 쪽은 2.7GB면 되어 게임을 켜 둬도 됩니다. 방식이 다르면 결과도 따로 저장됩니다.</p>
-<p>노래에 걸린 <b>리버브와 에코</b>는 메아리를 새로 친 음으로 잘못 적게 합니다. 그래서 어느 방식이든 효과를 줄인 소리를 하나 더 만들어 듣고, 원래 소리와 견줘 진짜 음만 남깁니다. 저절로 하므로 고를 것은 없습니다.</p>
+<p>노래에 걸린 <b>리버브와 에코</b>는 메아리를 새로 친 음으로 잘못 적게 합니다. 그래서 어느 방식이든 효과를 줄인 소리를 하나 더 만들어 듣고, 원래 소리와 견줘 진짜 음만 남깁니다. 메아리까지 음으로 살리고 싶은 곡이면 옵션에서 <b>리버브와 에코 줄이기</b>를 끄세요. 끄고 변환한 결과는 이름 뒤에 "(효과 그대로)"가 붙은 폴더에 따로 저장됩니다. 코러스는 줄이지 못합니다.</p>
 <p><b>듣고 다듬기</b>에서는 원곡과 MIDI를 번갈아 들으며 틀린 음을 빼고, 변환기가 버린 음을 살리고, 잘못 적힌 악기를 바꿀 수 있습니다. 고친 것은 그 화면 아래에서 저장해야 MIDI 파일이 됩니다. 노래를 다시 변환하면 고친 것은 이어지지 않습니다.<span id="keepT" hidden> 저장할 때 고친 내용이 <b>고친 내용</b> 폴더에도 모이고, 나중에 변환기가 진짜 음을 더 잘 고르게 가르치는 데 씁니다. 이 컴퓨터 밖으로 나가지는 않습니다.</span></p>
 <p>"듣고 다듬기"와 "악보 만들기"에서 재생하면 <b>실제 악기</b>를 녹음한 소리로 들립니다. 게임에서 나는 소리와는 다릅니다. 보컬, 전자 건반, 마르니언 신시사이저는 맞는 녹음이 없어 전자음으로 들립니다. "실제 악기 소리로"를 끄면 모두 전자음으로 들리고, 저장되는 파일은 어느 쪽이든 같습니다.</p>
 <p>결과는 results 폴더에 노래 이름으로 저장됩니다. MIDI는 모든 음을 한 트랙에 모은 것, 악기별로 나눈 것(_악기별), 검은사막 합주에 맞춰 5종으로 묶은 것(_합주5)의 세 가지입니다. <b>악보로 만들기</b>를 누르면 _합주5를 "악보 만들기" 탭으로 바로 보냅니다. 같은 노래를 같은 방식으로 다시 변환하면 새 결과로 바뀝니다.</p>
@@ -201,11 +202,12 @@ let S = { tray: [], jobs: [], rev: -1 };      // 서버가 보내 준 지금 모
 const KIND = { big: ['정밀하게', 5.6], small: ['보통으로', 4.5], fast: ['빠르게', 2.7] };      // 방식의 이름과 필요한 그래픽 메모리(GB)
 const SPAN = { big: '정밀하게 (4분 노래에 20분쯤)', small: '보통으로 (4분 노래에 13분쯤)', fast: '빠르게 (4분 노래에 3분쯤)' }, has = k => !S.have || S.have[k] !== false;      // has: 그 방식의 모델을 받아 두었는가
 const kindOf = x => x.kind || (x.fast ? 'fast' : 'big'), can = k => has(k) && (k !== 'small' || (S.kinds || []).includes(k));      // 보통 방식이 생기기 전에 켠 서버는 kind를 모른다. 그때는 고르지 못하게 한다
-const O = { way: 'big', loud: 'keep', skip: 10, drums: true }; try { Object.assign(O, JSON.parse(localStorage.getItem('song-to-midi')) || {}); } catch { /* 저장을 못 쓰는 브라우저 */ } if (!KIND[O.way]) O.way = 'big';
+const O = { way: 'big', loud: 'keep', skip: 10, drums: true, dry: true }; try { Object.assign(O, JSON.parse(localStorage.getItem('song-to-midi')) || {}); } catch { /* 저장을 못 쓰는 브라우저 */ } if (!KIND[O.way]) O.way = 'big';
 const way = () => (can(O.way) ? O.way : ['big', 'small', 'fast'].find(can) || 'big'), lacking = () => !has('ear') || !['big', 'small', 'fast'].some(has);
-fillWays($('oLoud')); fillSkips($('oSkip')); $('oWay').value = O.way; $('oLoud').value = O.loud; $('oSkip').value = O.skip; $('oDrum').checked = O.drums;
-function options() { Object.assign(O, { way: $('oWay').value, loud: $('oLoud').value, skip: +$('oSkip').value, drums: $('oDrum').checked }); $('lSkip').hidden = O.loud !== 'top'; try { localStorage.setItem('song-to-midi', JSON.stringify(O)); } catch { /* 저장을 못 쓰는 브라우저 */ } paint(); }
-for (const i of ['oWay', 'oLoud', 'oSkip', 'oDrum']) $(i).onchange = options;
+fillWays($('oLoud')); fillSkips($('oSkip')); $('oWay').value = O.way; $('oLoud').value = O.loud; $('oSkip').value = O.skip; $('oDrum').checked = O.drums; $('oDry').checked = O.dry;
+const wettable = () => !S.have || !!S.wet, wet = () => !O.dry && wettable();      // wet: 리버브와 에코를 줄이지 않는다. 이 옵션이 생기기 전에 켠 서버는 모르므로 고르지 못하게 한다
+function options() { Object.assign(O, { way: $('oWay').value, loud: $('oLoud').value, skip: +$('oSkip').value, drums: $('oDrum').checked, ...(!$('oDry').disabled && { dry: $('oDry').checked }) }); $('lSkip').hidden = O.loud !== 'top'; try { localStorage.setItem('song-to-midi', JSON.stringify(O)); } catch { /* 저장을 못 쓰는 브라우저 */ } paint(); }
+for (const i of ['oWay', 'oLoud', 'oSkip', 'oDrum', 'oDry']) $(i).onchange = options;
 
 /* ---------- 노래 넣기 ---------- */
 async function add(files) {
@@ -221,7 +223,7 @@ async function shelf(open) {
 }
 $('bShelf').onclick = act(() => shelf($('shelf').hidden)); $('bShelfX').onclick = () => { shelf(false); $('bShelf').focus(); };
 $('bDir').onclick = act(() => api('open', {}));
-$('bGo').onclick = act(async () => { const n = S.tray.length; await api('start', { kind: way(), fast: way() === 'fast', drums: O.drums && has('drums'), loud: { way: O.loud, skip: O.loud === 'top' ? O.skip : 0 } }); say(`${n}곡 변환을 시작했습니다. 이 화면을 닫아도 끝까지 합니다`); shelf(false); });
+$('bGo').onclick = act(async () => { const n = S.tray.length; await api('start', { kind: way(), fast: way() === 'fast', drums: O.drums && has('drums'), wet: wet(), loud: { way: O.loud, skip: O.loud === 'top' ? O.skip : 0 } }); say(`${n}곡 변환을 시작했습니다. 이 화면을 닫아도 끝까지 합니다`); shelf(false); });
 
 /* ---------- 진행 ---------- */
 /* 단계마다 노래 길이의 몇 배쯤 걸리나(RTX 3060 Ti에서 잰 값). 처음에는 이 값으로 어림하고, 진행될수록 실제 속도를 따른다 */
@@ -240,7 +242,7 @@ function trayRow(t) { const sub = el('div', { className: 'sub' }), e = el('li', 
 function jobRow(j) {
   const sub = el('div', { className: 'sub' }), bar = el('i'), meter = el('div', { className: 'meter' }, bar), box = el('div', { className: 'btns' }), e = el('li', {}, el('div', {}, el('b', { textContent: j.name }), sub), box, meter); let state = null;
   meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', j.name + ' 진행'); meter.setAttribute('aria-valuemin', 0); meter.setAttribute('aria-valuemax', 100);
-  e.draw = j => { const name = KIND[kindOf(j)][0];
+  e.draw = j => { const name = KIND[kindOf(j)][0] + (j.wet ? ', 효과 그대로' : '');
     if (state !== j.state) { state = j.state; const go = (t, path, more) => btn(t, act(() => api(path, { id: j.id, ...more }))); meter.hidden = state !== 'run'; sub.classList.toggle('w', state === 'stop'); box.replaceChildren(...(state === 'stop' ? [go('다시 하기', 'again', {}), j.short && j.mid ? go('보통으로 하기', 'again', { kind: 'small' }) : null, j.short && j.quick ? go('빠르게 하기', 'again', { kind: 'fast', fast: true }) : null, go('빼기', 'cancel', {})].filter(Boolean) : [go(state === 'run' ? '멈추기' : '빼기', 'cancel', {})])); }
     if (state === 'run') { const [f, left, text] = progress(j, Date.now() / 1000 + lag); bar.style.width = `${100 * f}%`; meter.setAttribute('aria-valuenow', Math.round(100 * f)); sub.textContent = `${name}, ${text}, ${roughly(left)} 남음`; } else sub.textContent = state === 'stop' ? j.text : state === 'cancel' ? '멈추는 중입니다' : `${name}, 차례를 기다립니다`; };
   return e;
@@ -249,7 +251,8 @@ function jobRow(j) {
 function ways() {
   const text = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   for (const o of $('oWay').options) { const k = o.value; if (o.disabled === can(k)) o.disabled = !can(k); text(o, !has(k) ? `${KIND[k][0]} (모델을 받지 않았습니다)` : can(k) ? SPAN[k] : `${KIND[k][0]} (이 화면을 닫고 3분 뒤 다시 켜면 고를 수 있습니다)`); }
-  if ($('oWay').value !== way()) $('oWay').value = way(); $('oDrum').disabled = !has('drums'); text($('oDrumT'), has('drums') ? '드럼도 적기' : '드럼도 적기 (모델을 받지 않았습니다)'); $('need').hidden = !lacking(); $('keepT').hidden = !S.gather;
+  if ($('oWay').value !== way()) $('oWay').value = way(); $('oDrum').disabled = !has('drums'); text($('oDrumT'), has('drums') ? '드럼도 적기' : '드럼도 적기 (모델을 받지 않았습니다)');
+  $('oDry').disabled = !wettable(); $('oDry').checked = !wet(); $('wetT').hidden = !wet(); text($('oDryT'), wettable() ? '리버브와 에코 줄이기' : '리버브와 에코 줄이기 (이 화면을 닫고 3분 뒤 다시 켜면 끌 수 있습니다)'); $('need').hidden = !lacking(); $('keepT').hidden = !S.gather;
 }
 function paint() {
   ways();
@@ -272,7 +275,7 @@ function pastRow(r) {
   fillWays(way); fillSkips(skip); way.value = r.loud.way; skip.value = r.loud.way === 'top' ? r.loud.skip : 10; const pick = () => ({ way: way.value, skip: way.value === 'top' ? +skip.value : 0 }), same = (a, b) => a.way === b.way && a.skip === b.skip;
   const draw = () => { const l = pick(), [, big, text, none] = effect(r.vel, l); lab.hidden = l.way !== 'top'; res.className = none ? 'res none' : 'res'; const now = same(l, r.loud); res.replaceChildren(...(big ? [el('b', { textContent: big })] : []), text, now ? ' (지금 저장된 세기)' : ''); save.disabled = now; }; way.onchange = skip.onchange = draw; draw();
   const panel = el('div', { className: 'loud', hidden: !opened.has(r.folder) }, el('div', { className: 'opts' }, el('label', {}, '음 세기', way), lab), res, save), tog = btn('음 세기 바꾸기', () => { panel.hidden = !panel.hidden; tog.setAttribute('aria-expanded', !panel.hidden); panel.hidden ? opened.delete(r.folder) : opened.add(r.folder); if (!panel.hidden) way.focus(); }); tog.setAttribute('aria-expanded', !panel.hidden);
-  return el('li', {}, el('div', {}, el('b', { textContent: r.name }), fresh.has(r.folder) ? el('span', { className: 'tag', textContent: '방금 저장함' }) : null, old(r) ? el('span', { className: 'tag old', textContent: '예전 도구로 변환함' }) : null, r.fixed ? el('span', { className: 'tag', textContent: '고친 내용 있음' }) : null, el('div', { className: 'sub', textContent: `${KIND[kindOf(r)][0]}, 음 ${num(r.notes)}개${r.drums ? `와 드럼 ${num(r.drums)}개` : ''}, 음 세기 ${loudName(r.loud)}, ${day(r.time)}${place ? `, ${place}` : ''}` })),
+  return el('li', {}, el('div', {}, el('b', { textContent: r.name }), fresh.has(r.folder) ? el('span', { className: 'tag', textContent: '방금 저장함' }) : null, old(r) ? el('span', { className: 'tag old', textContent: '예전 도구로 변환함' }) : null, r.fixed ? el('span', { className: 'tag', textContent: '고친 내용 있음' }) : null, el('div', { className: 'sub', textContent: `${KIND[kindOf(r)][0]}${r.wet ? ', 효과 그대로' : ''}, 음 ${num(r.notes)}개${r.drums ? `와 드럼 ${num(r.drums)}개` : ''}, 음 세기 ${loudName(r.loud)}, ${day(r.time)}${place ? `, ${place}` : ''}` })),
     el('div', { className: 'btns' }, el('a', { className: 'btn', href: `/results/${url(r.folder, r.page)}`, target: '_blank', textContent: '듣고 다듬기' }), btn('악보로 만들기', act(() => toScore(r)), { ariaLabel: r.name + ' 악보로 만들기' }), tog, btn('폴더 열기', act(() => api('open', { folder: r.folder })))), panel);
 }
 function past() { const show = all ? R : R.filter((r, i) => i < 5 || fresh.has(r.folder)); $('past').hidden = !R.length; $('oldNote').hidden = !R.some(old); keyed($('pastL'), show, r => `${r.folder}|${r.time}|${fresh.has(r.folder)}|${r.fixed}`, pastRow); $('bMore').hidden = R.length <= 5; $('bMore').textContent = all ? '줄여 보기' : `모두 보기 (${R.length}곡)`; }

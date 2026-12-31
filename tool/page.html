@@ -485,7 +485,7 @@ function tools() {
 function controls() {
   count(); chips(); tools();
   const left = N.filter(kept).length, hits = R.filter(kept).length;
-  $('sum').textContent = `음표 ${num(left)}개${left !== D.notes.length ? ` (변환기가 찾은 음 ${num(D.notes.length)}개)` : ''}${R.length ? `, 드럼 ${num(hits)}개` : ''}, ${+B.bpm.toFixed(2)} BPM${B.sure ? '' : ', 박자가 일정하지 않아 원곡의 시각을 그대로 따릅니다'}`;
+  $('sum').textContent = `음표 ${num(left)}개${left !== D.notes.length ? ` (변환기가 찾은 음 ${num(D.notes.length)}개)` : ''}${R.length ? `, 드럼 ${num(hits)}개` : ''}, ${+B.bpm.toFixed(2)} BPM${B.sure ? '' : ', 박자가 일정하지 않아 원곡의 시각을 그대로 따릅니다'}${D.wet ? ', 리버브와 에코를 줄이지 않고 변환함' : ''}`;
   $('less-o').textContent = least ? `낮은 순서로 ${$('less').value}% 뺌 (확신 ${Math.round(least * 100)}% 미만)` : '빼지 않음';
   $('play').disabled = !audio; $('play').setAttribute('aria-label', play.on ? '멈춤' : '재생'); $('play').firstElementChild.firstElementChild.setAttribute('d', play.on ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3v18l15-9z');
   for (const b of $('srcs').children) b.setAttribute('aria-pressed', b.dataset.src === src);
@@ -519,7 +519,7 @@ for (const b of $('save').children) if (b.dataset.kind === 'score') b.hidden = H
 function listened() { if (ac.currentTime < play.t0 + play.from) return; const i = Math.floor(now()), some = (alone && doing === 'give') || [...muted].some(s => s !== 'drums'); if (i < ears.length) ears[i] |= (src === 'orig' || both ? 1 : 0) | (src === 'midi' ? (some ? 4 : 2) : 0); }
 function keepEars() { try { localStorage.setItem(`${SEAT}|들은 곳`, ears.join('')); } catch { /* 적어 두지 못해도 고치기는 된다 */ } }
 const record = () => ({
-  id: SEAT.slice(SEAT.lastIndexOf('|') + 1), title: D.title, tool: D.tool || null, dur: D.dur, beat: B, loud, muted: [...muted], least, faint, heard: ears.join(''), stems: D.stems,
+  id: SEAT.slice(SEAT.lastIndexOf('|') + 1), title: D.title, tool: D.tool || null, wet: !!D.wet, dur: D.dur, beat: B, loud, muted: [...muted], least, faint, heard: ears.join(''), stems: D.stems,
   notes: [...N].sort((x, y) => x.i - y.i).map(n => [n.a, n.b, n.key, n.was.vel, n.p, D.stems.indexOf(n.was.stem), +n.lost, +n.off, D.stems.indexOf(n.stem)]),
 });
 let waiting = null, later = 0, keeping = false;      // 아직 보내지 못한 것, 모으고 있는가
