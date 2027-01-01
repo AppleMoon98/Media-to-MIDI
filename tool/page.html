@@ -8,135 +8,137 @@
 :root{color-scheme:light dark;
   --page:light-dark(#f3f5f4,#111715);--surface:light-dark(#fff,#1a2220);--ink:light-dark(#18211f,#e6ecea);--soft:light-dark(#5a6865,#9fafab);
   --grid:light-dark(#e3e8e6,#2a3532);--axis:light-dark(#bcc7c4,#4a5955);--row:light-dark(#f4f7f6,#1e2825);--line:light-dark(#d5dcda,#33403d);
-  --note:light-dark(#0f6b5c,#5cc4ae);--onnote:light-dark(#fff,#08211b);--pick:light-dark(#d2600f,#f0a05a);--gone:light-dark(#a9b5b2,#5a6865);--warn:light-dark(#8a4b00,#f1c27d)}
+  --note:light-dark(#0f6b5c,#5cc4ae);--onnote:light-dark(#fff,#08211b);--pick:light-dark(#d2600f,#f0a05a);--gone:light-dark(#a9b5b2,#5a6865);--warn:light-dark(#8a4b00,#f1c27d);--wash:light-dark(#e3eeeb,#22332f);
+  /* 악기 색. 변환한 50곡에서 함께 나온 악기끼리 잘 구별되게 골랐다. 드문 악기와 드럼은 rest */
+  --s-vocals:light-dark(#3445cd,#55a3cf);--s-piano:light-dark(#986af6,#af6eff);--s-keys:light-dark(#006238,#02a654);--s-ac_guitar:light-dark(#9f0c8d,#f4b2e5);--s-e_guitar:light-dark(#af1200,#ce7b16);--s-bass:light-dark(#a87800,#f6c320);--s-strings:light-dark(#01969a,#04eb9c);--s-wind:light-dark(#ed477f,#ff5894);--s-rest:light-dark(#56636f,#a9b6bd)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
-main{max-width:1320px;margin:0 auto;padding:20px clamp(12px,2.5vw,28px) 40px}
-h1{font-size:22px;line-height:1.25;margin:0;letter-spacing:-.02em}h2{font-size:16px;margin:0 0 4px}p{margin:0}
-.soft{color:var(--soft)}
-header{margin-bottom:16px}
-button{font:inherit;color:inherit;cursor:pointer;min-height:40px}
+main{max-width:1800px;margin:0 auto;padding:0 clamp(12px,1.6vw,24px) 40px}
+h1{font-size:19px;line-height:1.3;margin:0;letter-spacing:-.02em}h2{font-size:16px;margin:0}p{margin:0}
+.soft{color:var(--soft);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:38px}
 button:disabled{cursor:default;opacity:.45}
 :is(button,input,select,canvas):focus-visible{outline:3px solid var(--note);outline-offset:2px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px}
-.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+/* 넓은 화면: 왼쪽에 재생과 음표, 오른쪽에 고치기와 저장. 왼쪽은 한 화면에 다 들어가고, 내려가도 그 자리에 남는다 */
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.stage{position:sticky;top:0;height:100vh;min-height:520px;display:flex;flex-direction:column;gap:10px;padding:12px 0}
+.side{display:flex;flex-direction:column;gap:12px;padding:12px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:9px 14px}
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:none;padding:0 18px}.seg button+button{border-inline-start:1px solid var(--axis)}
+.seg button{flex:1;border:0;background:none;padding:0 16px;white-space:nowrap}.seg button+button{border-inline-start:1px solid var(--axis)}.seg button:focus-visible{outline-offset:-4px}
 .seg [aria-pressed=true]{background:var(--note);color:var(--onnote);font-weight:600}
 kbd{font:inherit;font-size:13px;opacity:.6;margin-inline-end:6px}
-#play{width:48px;height:48px;border-radius:50%;border:0;background:var(--note);color:var(--onnote);display:grid;place-items:center;flex:none}
-#play svg{width:20px;height:20px;fill:currentColor}
+#play{width:44px;height:44px;border-radius:50%;border:0;background:var(--note);color:var(--onnote);display:grid;place-items:center;flex:none}
+#play svg{width:19px;height:19px;fill:currentColor}
 #time{font-variant-numeric:tabular-nums;min-width:6.4em}
-label.box{display:inline-flex;gap:8px;align-items:center;cursor:pointer;min-height:40px}
+label.box{display:inline-flex;gap:8px;align-items:center;cursor:pointer;min-height:36px}
 label.box input{width:18px;height:18px;margin:0;accent-color:var(--note)}
 .zoom{margin-inline-start:auto;display:flex;gap:6px}
 .plain{border:1px solid var(--axis);border-radius:8px;background:var(--surface);padding:0 14px}
-.zoom .plain{width:40px;padding:0;font-size:18px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.chips button{border:1px solid var(--ink);border-radius:20px;background:var(--ink);color:var(--surface);padding:0 14px;min-height:36px}
-.chips button span{font-variant-numeric:tabular-nums;opacity:.75;margin-inline-start:7px}
-.chips button[aria-pressed=false]{background:none;color:var(--soft);border-color:var(--axis);text-decoration:line-through}
-.chips button.plain{background:var(--surface);color:var(--ink);border-color:var(--axis)}
-.slide{display:grid;grid-template-columns:auto minmax(120px,340px) auto;gap:4px 14px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--grid)}
-.slide input{width:100%;accent-color:var(--note);height:28px;margin:0}
-.slide output{font-variant-numeric:tabular-nums;min-width:12em}
-@media (max-width:640px){.slide{grid-template-columns:1fr}}
-.rollbox{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:14px}
+.zoom .plain{width:38px;padding:0;font-size:18px}
+/* 악기: 색을 알려 주는 표시이면서, 빼고 넣고 혼자 듣는 단추 */
+.chips{display:flex;flex-wrap:wrap;gap:6px 8px}
+.chip{display:inline-flex;border:1px solid var(--axis);border-radius:20px;background:var(--surface);overflow:hidden}.chip button{border:0;background:none;min-height:34px;padding:0 9px 0 12px}.chip button:focus-visible{outline-offset:-4px;border-radius:20px}
+.dot{display:inline-block;width:11px;height:11px;border:2px solid var(--c);border-radius:50%;background:var(--c);margin-inline-end:7px;vertical-align:-1px}
+.chip span{font-variant-numeric:tabular-nums;color:var(--soft);margin-inline-start:6px}
+.chip .solo{display:grid;place-items:center;padding:0 11px 0 9px;border-inline-start:1px solid var(--line);color:var(--soft)}.solo svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.solo[aria-pressed=true]{background:var(--note);color:var(--onnote)}
+.chip [data-stem][aria-pressed=false]{color:var(--soft);text-decoration:line-through}.chip [aria-pressed=false] .dot{background:none}
+.chips .plain{border-radius:20px;min-height:34px}
+.rollbox{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 canvas{display:block;width:100%}
-#roll{height:clamp(380px,60vh,620px);cursor:pointer;touch-action:pan-y}#roll.grab{cursor:grabbing}#roll.give{cursor:crosshair}
-#map{height:44px;border-top:1px solid var(--grid);cursor:pointer;touch-action:none}
+#roll{flex:1 1 0;height:0;min-height:0;cursor:pointer;touch-action:pan-y}#roll.grab{cursor:grabbing}#roll.give{cursor:crosshair}
+#map{flex:none;height:44px;border-top:1px solid var(--grid);cursor:pointer;touch-action:none}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:6px;padding:5px 9px;font-size:14px;line-height:1.35;white-space:nowrap}
 #tip b{display:block;font-weight:600}
-.hint{font-size:14px;margin-top:6px}
-.stay{position:sticky;top:8px;z-index:3}
-@media (max-width:700px),(max-height:620px){.stay{position:static}}
-.fix{margin-top:12px}.pair{display:inline-flex;gap:8px;align-items:center}
-.line{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--grid)}
-.step{display:inline-flex;align-items:center;border:1px solid var(--axis);border-radius:8px}.step button{border:0;background:none;width:40px;font-size:18px}.step output{min-width:3.6em;text-align:center;font-variant-numeric:tabular-nums}
-.ends{margin-inline-start:auto;display:flex;gap:6px}
-#fixed{min-height:1.5em}
+/* 오른쪽 */
+.side .card>*+*{margin-top:10px}.side label.row{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}.side .row select{width:100%}.side .seg{display:flex}.side .seg button{padding:0 8px}
+.side input[type=range]{width:100%;accent-color:var(--note);height:26px;margin:0;display:block}.side output{font-variant-numeric:tabular-nums}
+.pairs{display:flex;gap:8px;align-items:center}.pairs>*{flex:1;min-width:0}.pairs>span{flex:none}
+.step{display:inline-flex;align-items:center;border:1px solid var(--axis);border-radius:8px}.step button{border:0;background:none;width:38px;font-size:18px}.step output{min-width:3.2em;text-align:center}.pairs .step{flex:none;margin-inline-start:auto}
+.rule{border-top:1px solid var(--grid);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+summary{cursor:pointer}summary b{font-size:16px;margin-inline-end:8px}summary .soft{font-weight:400}details:not([open]).card{padding-block:12px}
+#fixed:empty,#saved:empty,#kept:empty{display:none}
 .main{border:1px solid var(--note);border-radius:8px;background:var(--note);color:var(--onnote);padding:0 14px;font-weight:600}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,320px));gap:12px;margin-top:12px}.opts label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
 select{font:inherit;font-size:15px;color:var(--ink);border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 8px;min-height:38px;max-width:100%}
-.res{margin-top:10px;font-variant-numeric:tabular-nums}.res b{color:var(--note);font-size:17px}.res.none{color:var(--warn)}
-.save{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
-.save button{border:1px solid var(--axis);border-radius:10px;background:var(--surface);padding:12px 14px;text-align:start;line-height:1.4}
+.res{font-variant-numeric:tabular-nums}.res b{color:var(--note);font-size:17px}.res.none{color:var(--warn)}
+.save{display:grid;gap:8px}
+.save button{border:1px solid var(--axis);border-radius:10px;background:var(--surface);padding:9px 13px;text-align:start;line-height:1.4}
 .save button:hover{border-color:var(--ink)}
-.save b{display:block}.save span{font-size:14px;color:var(--soft)}
+.save b{display:block}.save span{font-size:14px;color:var(--soft)}.save [data-kind=score]{background:var(--note);border-color:var(--note);color:var(--onnote)}.save [data-kind=score] span{color:inherit;opacity:.85}
 table{border-collapse:collapse;width:100%;margin-top:10px}
 th,td{padding:7px 10px;text-align:end;border-top:1px solid var(--grid);font-variant-numeric:tabular-nums}
 thead th{color:var(--soft);font-weight:400;border-top:0}th:first-child{text-align:start}tbody th{font-weight:400}
 [hidden]{display:none!important}
+/* 좁은 화면: 한 줄로 */
+@media(max-width:1080px){.desk{display:block}.stage{position:static;height:auto;min-height:0}#roll{flex:none;height:clamp(340px,56vh,600px)}.side{padding-top:2px}.stay{position:sticky;top:8px;z-index:3}}
+@media(max-width:1080px) and (max-height:620px),(max-width:700px){.stay{position:static}}
 </style>
 </head>
 <body>
 <main>
+<div class="desk">
+<div class="stage">
   <header><h1 id="title"></h1><p class="soft" id="sum" role="status"></p></header>
-
-  <section class="card stay" style="margin-top:0" aria-label="재생">
-    <div class="bar">
-      <button id="play" type="button" aria-label="재생" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button>
+  <section class="card bar stay" aria-label="재생">
+      <button id="play" type="button" aria-label="재생" title="재생 (스페이스 키)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button>
       <span id="time">0:00 / 0:00</span>
       <div class="seg" role="group" aria-label="들을 소리" id="srcs"><button type="button" data-src="orig"><kbd>1</kbd>원곡</button><button type="button" data-src="midi"><kbd>2</kbd>MIDI</button></div>
-      <label class="box"><input type="checkbox" id="both">원곡을 작게 함께 틀기</label>
+      <label class="box"><input type="checkbox" id="both">원곡을 작게 함께</label>
       <label class="box"><input type="checkbox" id="real" checked>실제 악기 소리로</label>
-      <label class="box"><input type="checkbox" id="piano">모두 피아노 소리로</label>
-      <div class="zoom"><button type="button" class="plain" id="out" aria-label="축소">−</button><button type="button" class="plain" id="in" aria-label="확대">+</button></div>
-    </div>
-    <p class="soft hint" id="noreal" role="status" hidden>악기 소리 파일(tool 폴더의 sounds)을 찾지 못해 전자음으로 들려줍니다. 이 화면의 파일을 옮겼다면 변환기의 "듣고 다듬기"로 열어 주세요.</p>
+      <label class="box"><input type="checkbox" id="piano">모두 피아노로</label>
+      <div class="zoom"><button type="button" class="plain" id="out" aria-label="축소" title="축소">−</button><button type="button" class="plain" id="in" aria-label="확대" title="확대">+</button></div>
+      <p class="soft" id="noreal" role="status" hidden>악기 소리 파일(tool 폴더의 sounds)을 찾지 못해 전자음으로 들려줍니다. 이 화면의 파일을 옮겼다면 변환기의 "듣고 다듬기"로 열어 주세요.</p>
   </section>
+  <div class="chips" id="chips" role="group" aria-label="악기"></div>
+  <div class="rollbox" id="box"><canvas id="roll" tabindex="0" role="img"></canvas><canvas id="map" aria-hidden="true"></canvas><div id="tip" hidden><b></b><span></span></div></div>
+  <p class="soft"><span id="hint"></span> 스페이스 키로 재생, ← →로 5초씩 움직입니다.</p>
+</div>
 
-  <section class="card" aria-labelledby="h-ins">
-    <h2 id="h-ins">악기</h2>
-    <p class="soft">누르면 그 악기를 빼거나 다시 넣습니다. 뺀 악기는 저장할 때도 빠집니다.</p>
-    <div class="chips" id="chips"></div>
-    <div class="slide">
-      <label for="less">확신이 낮은 음 빼기</label><input type="range" id="less" min="0" max="50" step="1" value="0"><output id="less-o" for="less"></output>
-    </div>
-    <div class="line">
-      <span>악기를 통째로 옮기기</span><select id="from" aria-label="옮길 악기"></select><span aria-hidden="true">→</span><select id="to" aria-label="어디로"></select><button type="button" class="plain" id="move">옮기기</button>
-      <span class="soft">이 곡에 없는 악기가 적혀 있을 때 쓰세요.</span>
-    </div>
-  </section>
-
+<div class="side">
   <section class="card" aria-labelledby="h-fix">
     <h2 id="h-fix">짚어 고치기</h2>
+    <div class="seg" role="group" aria-label="음을 누르면 할 일" id="does"><button type="button" data-do="drop">빼기·살리기</button><button type="button" data-do="give">악기 바꾸기</button></div>
     <p class="soft" id="how"></p>
-    <div class="bar fix">
-      <div class="seg" role="group" aria-label="음을 누르면 할 일" id="does"><button type="button" data-do="drop">빼기·살리기</button><button type="button" data-do="give">악기 바꾸기</button></div>
-      <label class="pair" id="lost-l">버린 음<select id="lost"></select></label>
-      <label class="pair" id="give-l">바꿀 악기<select id="give"></select></label>
-      <label class="box" id="alone-l"><input type="checkbox" id="alone">이 악기만 듣기</label>
-      <div class="ends"><button type="button" class="plain" id="undo">되돌리기</button><button type="button" class="plain" id="fresh">모두 처음으로</button></div>
+    <label class="row" id="lost-l">버린 음<select id="lost"></select></label>
+    <label class="row" id="give-l">바꿀 악기<select id="give"></select></label>
+    <label class="box" id="alone-l"><input type="checkbox" id="alone">이 악기만 듣기</label>
+    <div class="rule" id="like">
+      <div class="pairs"><span>소리가 비슷한 음</span><div class="step"><button type="button" id="fewer" aria-label="적게">−</button><output id="many"></output><button type="button" id="more-l" aria-label="많이">+</button></div></div>
+      <div class="pairs"><button type="button" class="plain" id="next">다음 것 보기</button><button type="button" class="main" id="all">모두 바꾸기</button></div>
+      <p class="soft">점선으로 둘러 알려 줍니다. 열에 일곱쯤 맞으니 들어 보고 고르세요.</p>
     </div>
-    <div class="line" id="like">
-      <span>소리가 비슷한 음</span><div class="step"><button type="button" id="fewer" aria-label="적게">−</button><output id="many"></output><button type="button" id="more-l" aria-label="많이">+</button></div>
-      <button type="button" class="plain" id="next">다음 것 보기</button><button type="button" class="main" id="all">모두 바꾸기</button>
-      <span class="soft">점선으로 둘러 알려 줍니다. 열에 일곱쯤 맞으니 들어 보고 고르세요.</span>
-    </div>
-    <p class="hint" id="fixed" role="status"></p>
+    <p id="fixed" role="status"></p>
+    <div class="pairs"><button type="button" class="plain" id="undo" title="되돌리기 (Ctrl+Z)">되돌리기</button><button type="button" class="plain" id="fresh">모두 처음으로</button></div>
   </section>
 
-  <div class="rollbox" id="box"><canvas id="roll" tabindex="0" role="img"></canvas><canvas id="map" aria-hidden="true"></canvas><div id="tip" hidden><b></b><span></span></div></div>
-  <p class="soft hint" id="hint"></p>
+  <details class="card" id="bulk"><summary><b>한꺼번에 고치기</b><span class="soft">음 빼기, 악기 옮기기</span></summary>
+    <div><label for="less">확신이 낮은 음 빼기</label><input type="range" id="less" min="0" max="50" step="1" value="0"><output class="soft" id="less-o" for="less"></output></div>
+    <div class="rule">
+      <div>악기를 통째로 옮기기<p class="soft">이 곡에 없는 악기가 적혀 있을 때 쓰세요.</p></div>
+      <label class="row">옮길 악기<select id="from"></select></label>
+      <label class="row">어디로<select id="to"></select></label>
+      <button type="button" class="plain" id="move">옮기기</button>
+    </div>
+  </details>
 
   <section class="card" aria-labelledby="h-save">
-    <h2 id="h-save">다듬은 MIDI 저장</h2>
-    <p class="soft">지금 남아 있는 악기와 음만 저장합니다. 음 세기를 바꾸면 위에서 MIDI를 재생할 때도 그 세기로 들립니다.<span id="keep" hidden> 고친 내용은 변환기를 가르치는 데 쓸 수 있게 "고친 내용" 폴더에도 모읍니다.</span></p>
-    <div class="opts">
-      <label>음 세기<select id="way"><option value="keep">원래 세기 그대로</option><option value="top">크게: 가장 센 음을 127로</option><option value="all">모든 음을 127로 똑같이</option></select></label>
-      <label id="skip-l">유난히 센 음 제외하고 계산<select id="skip"></select></label>
-    </div>
+    <h2 id="h-save">저장</h2>
+    <p class="soft">지금 남아 있는 악기와 음만 저장합니다. 고른 세기는 재생할 때도 들립니다.<span id="keep" hidden> 고친 내용은 변환기를 가르치는 데 쓸 수 있게 "고친 내용" 폴더에도 모읍니다.</span></p>
+    <label class="row">음 세기<select id="way"><option value="keep">원래 세기 그대로</option><option value="top">크게: 가장 센 음을 127로</option><option value="all">모든 음을 127로 똑같이</option></select></label>
+    <label class="row" id="skip-l">유난히 센 음 제외하고 계산<select id="skip"></select></label>
     <p class="res" id="force" role="status"></p>
     <div class="save" id="save">
-      <button type="button" data-kind="solo"><b>한 트랙</b><span>모든 음을 피아노 하나에 모읍니다.</span></button>
-      <button type="button" data-kind="each"><b>악기별 트랙</b><span>작곡 프로그램에서 악기마다 따로 다룰 수 있습니다.</span></button>
-      <button type="button" data-kind="band"><b>합주 5종</b><span>검은사막 합주에 맞게 악기를 5종 안으로 묶습니다.</span></button>
-      <button type="button" data-kind="score" hidden><b>검은사막 악보로 만들기</b><span>합주 5종을 "악보 만들기" 탭으로 바로 보냅니다.</span></button>
+      <button type="button" data-kind="score" hidden><b>검은사막 악보로 만들기</b><span>합주 5종을 "악보 만들기" 탭으로 보냅니다.</span></button>
+      <button type="button" data-kind="band"><b>합주 5종 MIDI</b><span>검은사막 합주에 맞게 악기를 5종 안으로 묶습니다.</span></button>
+      <button type="button" data-kind="each"><b>악기별 MIDI</b><span>작곡 프로그램에서 악기마다 따로 다룰 수 있습니다.</span></button>
+      <button type="button" data-kind="solo"><b>한 트랙 MIDI</b><span>모든 음을 피아노 하나에 모읍니다.</span></button>
     </div>
-    <p class="hint" id="saved" role="status"></p>
-    <p class="hint" id="kept" role="status"></p>
+    <p id="saved" role="status"></p>
+    <p class="soft" id="kept" role="status"></p>
   </section>
+</div>
+</div>
 
   <section class="card" aria-labelledby="h-table">
     <h2 id="h-table">악기별 음</h2>
@@ -167,8 +169,8 @@ const N = [...D.notes.map(note(false)), ...(MORE ? MORE.left : []).map(note(true
 const KIT = [['심벌', k => [49, 51, 52, 53, 55, 57, 59].includes(k)], ['하이햇', k => [42, 44, 46].includes(k)], ['탐', k => [41, 43, 45, 47, 48, 50].includes(k)], ['스네어', k => [37, 38, 39, 40].includes(k)], ['킥', k => k === 35 || k === 36]], lane = k => { const i = KIT.findIndex(q => q[1](k)); return i < 0 ? 2 : i; };
 const muted = new Set(), sorted = D.notes.map(n => n[4]).sort((a, b) => a - b), koName = s => (s === 'drums' ? '드럼' : Midi.PART[s][1]);
 let least = 0, src = 'midi', both = false, allPiano = false, lit = null, loud = { way: 'keep', skip: 0, ...D.loud }, force = Midi.boost([]);      // force: 지금 고른 세기로 바꾸는 법(midi.js의 boost)
-let doing = 'drop', faint = 9, alone = false, target = '', picks = [], likes = [], many = 10;      // doing: 음을 누르면 할 일(drop: 빼기·살리기, give: 악기 바꾸기), faint: 버린 음을 이 확신부터 보여 준다, target: 바꿀 악기, likes: 비슷한 음
-const kept = n => !n.off && !muted.has(n.stem) && (n.stem === 'drums' || n.lost || n.p >= least), shown = n => !n.lost || !n.off || n.p >= faint, heard = n => kept(n) && !(alone && doing === 'give' && n.stem !== target);
+let doing = 'drop', faint = 9, alone = false, solo = '', target = '', picks = [], likes = [], many = 10;      // doing: 음을 누르면 할 일(drop: 빼기·살리기, give: 악기 바꾸기), faint: 버린 음을 이 확신부터 보여 준다, target: 바꿀 악기, likes: 비슷한 음, solo: 이 악기만 들려준다
+const passes = n => !n.off && (n.stem === 'drums' || n.lost || n.p >= least), kept = n => passes(n) && !muted.has(n.stem), shown = n => !n.lost || !n.off || n.p >= faint, heard = n => (solo ? n.stem === solo && passes(n) : kept(n) && !(alone && doing === 'give' && n.stem !== target));
 
 /* ---------- 소리: 실제 악기를 녹음한 소리(sounds.js)로 내고, 맞는 녹음이 없거나 꺼 두었으면 전자음으로 낸다 ---------- */
 // 전자음의 배음, 어택, 줄어드는 시간(0이면 그대로 울림), 떼고 나서 사라지는 시간, 밝기
@@ -268,8 +270,9 @@ async function swap() {
 
 /* ---------- 그림 ---------- */
 const roll = $('roll'), map = $('map'), G = roll.getContext('2d'), M = map.getContext('2d'), KEYS = 58, TOP = 26, LANE = 15, C = {};
+const TINT = ['vocals', 'piano', 'keys', 'ac_guitar', 'e_guitar', 'bass', 'strings', 'wind'], hue = stem => 's-' + (TINT.includes(stem) ? stem : 'rest'), dot = stem => { const e = document.createElement('i'); e.className = 'dot'; e.style.setProperty('--c', `var(--${hue(stem)})`); return e; };      // 악기의 색
 const view = { t0: 0, pps: 90, lo: 0, hi: 1, w: 0, h: 0, mw: 0, mh: 0, follow: true }, DH = R.length ? KIT.length * LANE + 10 : 0;
-function inks() { const s = document.createElement('i'); document.body.append(s); for (const k of ['surface', 'ink', 'soft', 'grid', 'axis', 'row', 'note', 'pick', 'gone']) { s.style.color = `var(--${k})`; C[k] = getComputedStyle(s).color; } s.remove(); }
+function inks() { const s = document.createElement('i'); document.body.append(s); for (const k of ['surface', 'ink', 'soft', 'grid', 'axis', 'row', 'note', 'pick', 'gone', 's-rest', ...TINT.map(k => 's-' + k)]) { s.style.color = `var(--${k})`; C[k] = getComputedStyle(s).color; } s.remove(); }
 const span = () => (view.w - KEYS) / view.pps, X = t => KEYS + (t - view.t0) * view.pps, rowH = () => (view.h - TOP - DH - 4) / (view.hi - view.lo + 1), Y = k => TOP + (view.hi - k) * rowH(), lastT = () => Math.max(0, D.dur - span() * .9);
 /* 보이는 음이 모두 들어가게 위아래를 맞춘다 */
 function fit() { let lo = 127, hi = 0; for (const n of N) if (shown(n)) { lo = Math.min(lo, n.key); hi = Math.max(hi, n.key); } view.lo = lo - 1; view.hi = hi + 1; }
@@ -277,7 +280,7 @@ let frame = 0, hover = null, drag = null;
 const paint = () => { frame ||= requestAnimationFrame(draw); };
 function draw() {
   frame = 0;
-  const { w, h } = view, r = rowH(), t = play.on ? now() : play.pos, end = h - DH, glow = lit || (doing === 'give' ? target : null), near = new Set(likes.slice(0, many));
+  const { w, h } = view, r = rowH(), t = play.on ? now() : play.pos, end = h - DH, glow = lit || solo || (doing === 'give' ? target : null), dim = lit || solo ? .22 : .42, near = new Set(likes.slice(0, many));
   if (view.follow && !drag) { const off = t - view.t0; if (play.on ? off > span() * .35 || off < 0 : off < 0 || off > span()) view.t0 = clamp(t - span() * (play.on ? .35 : .1), 0, lastT()); }
   G.fillStyle = C.surface; G.fillRect(0, 0, w, h);
   G.fillStyle = C.row; for (let k = view.lo; k <= view.hi; k++) if (black(k)) G.fillRect(KEYS, Y(k), w - KEYS, r);
@@ -288,13 +291,13 @@ function draw() {
   const nh = Math.max(3, Math.min(r - 1, 11)), to = view.t0 + span();
   for (const top of [false, true]) for (const n of N) {
     if (n.a > to) break; if (n.b < view.t0 || (glow === n.stem) !== top || !shown(n)) continue;
-    const x = X(n.a), y = Y(n.key) + (r - nh) / 2, l = Math.max(3, (n.b - n.a) * view.pps - 1.5), on = kept(n);
+    const x = X(n.a), y = Y(n.key) + (r - nh) / 2, l = Math.max(3, (n.b - n.a) * view.pps - 1.5), on = kept(n), ink = C[hue(n.stem)], pale = glow && !top ? dim : 1;
     G.beginPath(); G.roundRect(x, y, l, nh, Math.min(3, nh / 2, l / 2));
-    if (on) { G.globalAlpha = n.sure ? 1 : .4 + .6 * clamp((n.p - .7) / .28, 0, 1); G.fillStyle = top ? C.pick : C.note; G.fill(); G.globalAlpha = 1; } else if (n.lost) { G.setLineDash([3, 2]); G.globalAlpha = .45 + .55 * clamp((n.p - .15) / .4, 0, 1); G.strokeStyle = top ? C.pick : C.soft; G.lineWidth = 1; G.stroke(); G.setLineDash([]); G.globalAlpha = 1; } else { G.strokeStyle = top ? C.pick : C.gone; G.lineWidth = 1; G.stroke(); }
+    if (on) { G.globalAlpha = pale * (n.sure ? 1 : .45 + .55 * clamp((n.p - .7) / .28, 0, 1)); G.fillStyle = ink; G.fill(); G.globalAlpha = 1; } else if (n.lost) { G.setLineDash([3, 2]); G.globalAlpha = pale * (.5 + .5 * clamp((n.p - .15) / .4, 0, 1)); G.strokeStyle = ink; G.lineWidth = 1; G.stroke(); G.setLineDash([]); G.globalAlpha = 1; } else { G.globalAlpha = pale; G.strokeStyle = C.gone; G.lineWidth = 1; G.stroke(); G.globalAlpha = 1; }
     if (near.has(n)) { G.beginPath(); G.roundRect(x - 3, y - 3, l + 6, nh + 6, 5); G.setLineDash([4, 3]); G.strokeStyle = C.pick; G.lineWidth = 2; G.stroke(); G.setLineDash([]); }
     if (n === hover || (on && play.on && t >= n.a && t < n.b)) { G.beginPath(); G.roundRect(x - 1.5, y - 1.5, l + 3, nh + 3, 4); G.strokeStyle = C.ink; G.lineWidth = 1.5; G.stroke(); }
   }
-  if (DH) { G.fillStyle = C.axis; G.fillRect(KEYS, end, w - KEYS, 1); for (const n of R) { if (n.a > to) break; if (n.a < view.t0 - .1) continue; G.fillStyle = kept(n) ? (lit === 'drums' ? C.pick : C.note) : C.gone; G.globalAlpha = .35 + .65 * n.vel / 127; G.fillRect(X(n.a), end + 5 + lane(n.key) * LANE + 1, 4, LANE - 3); } G.globalAlpha = 1; }
+  if (DH) { G.fillStyle = C.axis; G.fillRect(KEYS, end, w - KEYS, 1); for (const n of R) { if (n.a > to) break; if (n.a < view.t0 - .1) continue; G.fillStyle = kept(n) ? C['s-rest'] : C.gone; G.globalAlpha = (glow && glow !== 'drums' ? dim : 1) * (.4 + .6 * n.vel / 127); G.fillRect(X(n.a), end + 5 + lane(n.key) * LANE + 1, 4, LANE - 3); } G.globalAlpha = 1; }
   if (drag && drag.moved && doing === 'give') { const [x, y, x2, y2] = boxOf(drag); G.fillStyle = C.pick; G.globalAlpha = .14; G.fillRect(x, y, x2 - x, y2 - y); G.globalAlpha = 1; G.strokeStyle = C.pick; G.lineWidth = 1.5; G.strokeRect(x, y, x2 - x, y2 - y); }
   G.restore();
   G.fillStyle = C.surface; G.fillRect(0, TOP, KEYS, h - TOP); G.fillStyle = C.axis; G.fillRect(KEYS - 1, TOP, 1, h - TOP); G.fillRect(KEYS - 1, TOP - 1, w - KEYS, 1);
@@ -336,11 +339,12 @@ roll.addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); zoom(
 function zoom(f, x = KEYS + (view.w - KEYS) / 2) { const t = view.t0 + (x - KEYS) / view.pps; view.pps = clamp(view.pps * f, (view.w - KEYS) / D.dur, 500); view.t0 = clamp(t - (x - KEYS) / view.pps, 0, lastT()); paint(); }
 $('in').onclick = () => zoom(1.5); $('out').onclick = () => zoom(1 / 1.5);
 map.addEventListener('pointerdown', e => { const b = map.getBoundingClientRect(); seek((e.clientX - b.left) / b.width * D.dur); });
+let tabbed = false; addEventListener('pointerdown', () => { tabbed = false; }, true); addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true; }, true);      // tabbed: 탭 키로 옮겨 다니는 중인가
 addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ') { e.preventDefault(); undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const busy = e.target.closest && e.target.closest('button,input,select');
-  if (e.code === 'Space' && !busy) { e.preventDefault(); play.on ? stop() : start(); }
+  if (e.code === 'Space' && (!busy || (!tabbed && !e.target.matches('select,input[type=range]')))) { e.preventDefault(); play.on ? stop() : start(); }
   if (e.key === '1' || e.key === '2') setSrc(e.key === '1' ? 'orig' : 'midi');
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !(busy && (e.target.type === 'range' || e.target.tagName === 'SELECT'))) { e.preventDefault(); seek((play.on ? now() : play.pos) + (e.key === 'ArrowLeft' ? -5 : 5)); }
 });
@@ -463,9 +467,14 @@ const listOf = s => (s === 'drums' ? R : N.filter(n => n.stem === s && live(n)))
 function chips() {
 const now = [...D.stems.filter(s => N.some(n => n.stem === s && live(n))), ...(R.length ? ['drums'] : [])];
 if (now.join() === PARTS.join() && $('chips').firstChild) return;
-PARTS = now; lit = null; $('chips').replaceChildren();
-for (const s of PARTS) { const b = el('button', koName(s)); b.type = 'button'; b.dataset.stem = s; b.append(el('span')); b.onclick = () => { muted.has(s) ? muted.delete(s) : muted.add(s); changed(); }; const show = v => () => { lit = v; paint(); }; b.onpointerenter = b.onfocus = show(s); b.onpointerleave = b.onblur = show(null); $('chips').append(b); }
-const b = el('button', '모두 켜기'); b.type = 'button'; b.className = 'plain'; b.onclick = () => { muted.clear(); changed(); }; $('chips').append(b);
+PARTS = now; lit = null; if (!PARTS.includes(solo)) solo = ''; $('chips').replaceChildren();
+for (const s of PARTS) {
+  const b = el('button'), one = el('button'), both = el('div'), name = koName(s), show = v => () => { lit = v; paint(); }; b.type = one.type = 'button'; b.dataset.stem = one.dataset.solo = s; both.className = 'chip'; one.className = 'solo';
+  b.append(dot(s), name, el('span')); b.title = `${name}: 누르면 빼거나 다시 넣습니다. 뺀 악기는 저장할 때도 빠집니다`; b.onclick = () => { muted.has(s) ? muted.delete(s) : muted.add(s); changed(); };
+  one.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>'; one.title = `${name}만 듣기 (저장과는 상관없습니다)`; one.setAttribute('aria-label', `${name}만 듣기`); one.onclick = () => { solo = solo === s ? '' : s; again(); };
+  both.onpointerenter = show(s); both.onpointerleave = show(null); both.append(b, one); $('chips').append(both);
+}
+const b = el('button', '모두 켜기'); b.type = 'button'; b.id = 'allon'; b.className = 'plain'; b.onclick = () => { muted.clear(); changed(); }; $('chips').append(b);
 }
 /* 짚어 고치기 자리의 말과 목록 */
 function tools() {
@@ -478,9 +487,9 @@ function tools() {
   $('lost-l').hidden = giving; $('give-l').hidden = $('alone-l').hidden = !giving; $('like').hidden = !giving || !FEEL;
   $('many').textContent = `${Math.min(many, likes.length)}개`; $('fewer').disabled = !likes.length || many <= 5; $('more-l').disabled = many >= likes.length; $('next').disabled = $('all').disabled = !likes.length;
   $('undo').disabled = !past.length; $('fresh').disabled = !N.some(moved);
-  $('how').textContent = giving ? `음을 누르면 ${into(koName(target))} 바뀌고, 다시 누르면 원래 악기로 돌아갑니다. 끌어서 네모를 그리면 그 안의 음이 한꺼번에 바뀝니다. 주황색이 지금 ${koName(target)}인 음입니다.`
+  $('how').textContent = giving ? `음을 누르면 ${into(koName(target))} 바뀌고, 다시 누르면 원래 악기로 돌아갑니다. 끌어서 네모를 그리면 그 안의 음이 한꺼번에 바뀝니다. 진하게 보이는 것이 지금 ${koName(target)}인 음입니다.`
     : MORE ? `음을 누르면 빠지고, 다시 누르면 돌아옵니다. ${faint > 1 ? '버린 음을 켜면 변환기가 확신이 없어 버린 음이 흐린 점선으로 보이고' : '흐린 점선은 변환기가 확신이 없어 버린 음이고'}, 누르면 살아납니다.` : '음을 누르면 빠지고, 다시 누르면 돌아옵니다. 이 곡은 예전에 변환해서 버린 음과 비슷한 음을 보여 줄 수 없습니다. 다시 변환하면 됩니다.';
-  $('hint').textContent = `옅은 음일수록 확신이 낮습니다. 빈 곳을 누르면 그 자리로 옮겨 갑니다. ${giving ? 'Shift를 누른 채 휠을 굴리면' : '끌거나, Shift를 누른 채 휠을 굴리면'} 앞뒤로 움직입니다.`;
+  $('hint').textContent = `옅은 음일수록 확신이 낮습니다. 헤드폰을 누르면 그 악기만 들립니다. 빈 곳을 누르면 그 자리로 옮겨 갑니다. ${giving ? 'Shift를 누른 채 휠을 굴리면' : '끌거나, Shift를 누른 채 휠을 굴리면'} 앞뒤로 움직입니다.`;
 }
 function controls() {
   count(); chips(); tools();
@@ -489,8 +498,9 @@ function controls() {
   $('less-o').textContent = least ? `낮은 순서로 ${$('less').value}% 뺌 (확신 ${Math.round(least * 100)}% 미만)` : '빼지 않음';
   $('play').disabled = !audio; $('play').setAttribute('aria-label', play.on ? '멈춤' : '재생'); $('play').firstElementChild.firstElementChild.setAttribute('d', play.on ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3v18l15-9z');
   for (const b of $('srcs').children) b.setAttribute('aria-pressed', b.dataset.src === src);
-  for (const b of $('chips').children) if (b.dataset.stem) { b.setAttribute('aria-pressed', !muted.has(b.dataset.stem)); b.lastElementChild.textContent = num(listOf(b.dataset.stem).filter(n => muted.has(n.stem) || kept(n)).length); }
-  $('rows').replaceChildren(...PARTS.map(s => { const all = listOf(s), on = all.filter(kept), first = s === 'drums' ? all : N.filter(n => !n.lost && n.was.stem === s), r = el('tr'), h = el('th', koName(s)), v = on.map(n => force.up(n.vel)).sort((a, b) => a - b), k = on.map(n => n.key); h.scope = 'row'; r.append(h, el('td', num(on.length)), el('td', num(first.length)), el('td', s === 'drums' || !on.length ? '-' : `${keyName(Math.min(...k))}~${keyName(Math.max(...k))}`), el('td', v.length ? v[v.length >> 1] : '-')); return r; }));
+  $('allon').hidden = !muted.size; for (const b of $('chips').querySelectorAll('[data-solo]')) b.setAttribute('aria-pressed', solo === b.dataset.solo);
+  for (const b of $('chips').querySelectorAll('[data-stem]')) { b.setAttribute('aria-pressed', !muted.has(b.dataset.stem)); b.lastElementChild.textContent = num(listOf(b.dataset.stem).filter(n => muted.has(n.stem) || kept(n)).length); }
+  $('rows').replaceChildren(...PARTS.map(s => { const all = listOf(s), on = all.filter(kept), first = s === 'drums' ? all : N.filter(n => !n.lost && n.was.stem === s), r = el('tr'), h = el('th', koName(s)), v = on.map(n => force.up(n.vel)).sort((a, b) => a - b), k = on.map(n => n.key); h.scope = 'row'; h.prepend(dot(s)); r.append(h, el('td', num(on.length)), el('td', num(first.length)), el('td', s === 'drums' || !on.length ? '-' : `${keyName(Math.min(...k))}~${keyName(Math.max(...k))}`), el('td', v.length ? v[v.length >> 1] : '-')); return r; }));
   for (const b of $('save').children) b.disabled = !left;
   const f = $('force'), all = Math.max(1, left + hits), stuck = loud.way === 'top' && !force.add; $('skip-l').hidden = loud.way !== 'top'; f.className = stuck ? 'res none' : 'res';
   f.replaceChildren(...(loud.way === 'keep' ? [`원래 세기 그대로입니다. 가운데 세기 ${force.mid}`] : loud.way === 'all' ? [el('b', '모든 음 → 127'), ' 강약이 모두 없어집니다'] : stuck ? ['가장 센 음이 이미 127이라 더할 값이 없습니다. 유난히 센 음을 제외하고 계산해 보세요.'] : [el('b', `모든 음 +${force.add}`), ` 가운데 세기 ${force.mid} → ${force.mid2}, 127에서 멈춘 음 ${force.cap ? Math.max(1, Math.round(100 * force.cap / all)) : 0}%`]));
@@ -516,7 +526,7 @@ for (const b of $('save').children) if (b.dataset.kind === 'score') b.hidden = H
  * 저장할 때마다 고친 내용을 변환 프로그램(serve.py의 gather)에 보내 그 폴더에 모은다. 나중에 음 고르기를 채점하고 가르치는 데 쓴다.
  * 손대지 않은 음이 맞은 음인지, 들어 보지 않은 음인지 가릴 수 있어야 하므로 어디를 들어 봤는지도 1초마다 적는다: 1 원곡, 2 MIDI 모두, 4 MIDI의 일부 악기만. 더한 값이다
  */
-function listened() { if (ac.currentTime < play.t0 + play.from) return; const i = Math.floor(now()), some = (alone && doing === 'give') || [...muted].some(s => s !== 'drums'); if (i < ears.length) ears[i] |= (src === 'orig' || both ? 1 : 0) | (src === 'midi' ? (some ? 4 : 2) : 0); }
+function listened() { if (ac.currentTime < play.t0 + play.from) return; const i = Math.floor(now()), some = !!solo || (alone && doing === 'give') || [...muted].some(s => s !== 'drums'); if (i < ears.length) ears[i] |= (src === 'orig' || both ? 1 : 0) | (src === 'midi' && solo !== 'drums' ? (some ? 4 : 2) : 0); }
 function keepEars() { try { localStorage.setItem(`${SEAT}|들은 곳`, ears.join('')); } catch { /* 적어 두지 못해도 고치기는 된다 */ } }
 const record = () => ({
   id: SEAT.slice(SEAT.lastIndexOf('|') + 1), title: D.title, tool: D.tool || null, wet: !!D.wet, dur: D.dur, beat: B, loud, muted: [...muted], least, faint, heard: ears.join(''), stems: D.stems,
@@ -541,6 +551,7 @@ if (HOME !== null) setInterval(() => { fetch('/api/stay').catch(() => { /* 꺼�
 addEventListener('pagehide', keepEars);
 
 /* ---------- 시작 ---------- */
+try { $('bulk').open = localStorage.getItem('한꺼번에 고치기') === '1'; } catch { /* 접힌 채로 연다 */ } $('bulk').ontoggle = () => { try { localStorage.setItem('한꺼번에 고치기', $('bulk').open ? '1' : '0'); } catch { /* 다음에는 접혀 있다 */ } };
 $('title').textContent = D.title; inks(); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { inks(); paint(); });
 { chips(); tools(); const said = resume(); fit(); after(said); } new ResizeObserver(resize).observe($('box')); resize();
 (async () => { const raw = atob($('audio').textContent.trim()), [a] = await Promise.all([new OfflineAudioContext(2, 1, 48000).decodeAudioData(Uint8Array.from(raw, c => c.charCodeAt(0)).buffer), want()]); audio = a; gain = await balance(real); controls(); })();

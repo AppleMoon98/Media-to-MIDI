@@ -21,7 +21,7 @@
  *
  *   악보 만들기(make)   MIDI -> 악보. "노래 변환"에서 변환한 곡을 바로 받아 오기도 한다
  *   악보 변경(info)     이미 만든 악보의 곡 이름, 편곡자, 수정 가능 표시, 계정 번호. 작곡자는 바꾸지 못한다
- *   세기 올리기(loud)   이미 만든 악보의 음 세기와 악기 음량
+ *   세기 올리기(loud)   이미 만든 악보의 음 세기와 악기 음량. 고른 악기만 올릴 수도 있다
  *
  * 변환 프로그램(serve.py) 없이도 움직인다. 악보는 브라우저가 직접 읽고 쓰며 인터넷으로 나가지 않는다.
  */
@@ -47,7 +47,7 @@ function ScoreTabs({ $, el, say, head }) {
   function showMe() {
     me = nm.a ? { author: nm.a, author2: nm.a2 || nm.a, ownerBytes: nm.useId && nm.reg ? Uint8Array.from(nm.reg.b) : null } : null;
     $('nA').value = nm.a; $('nB').value = nm.a2; $('nId').disabled = !nm.reg; $('nId').checked = !!(nm.reg && nm.useId); $('nIdT').textContent = nm.reg ? '악보 파일에 내 계정 번호 넣기 (끄면 이름만 저장)' : '계정 번호 없이 이름만 저장됩니다';
-    if (me) $('mForce').hidden = true;
+    $('nSum').textContent = me ? `작곡자 ${me.author}, 편곡자 ${me.author2}${me.ownerBytes ? ', 계정 번호 넣음' : ''}` : '이름을 아직 정하지 않았습니다'; if (me) $('mForce').hidden = true;
     LS.set('bdo-me-fixed', JSON.stringify(nm)); head(); eDraw();
   }
   $('nB').onchange = () => { nm.a2 = clean($('nB').value); showMe(); };
@@ -99,11 +99,12 @@ function ScoreTabs({ $, el, say, head }) {
   const conv = s => BDO.convert(s.m, { ...s.o, ps: s.ps, author: me?.author, author2: me?.author2, ownerBytes: me?.ownerBytes });
   for (const I of BDO.INST) if (!I.drum) $('mSolo').append(el('option', { value: I.id, textContent: I.name }));
   function render() {
-    stop(); const { list, cur } = M; $('mDrop').classList.toggle('small', !!cur); $('mMain').hidden = !cur; $('mSongs').hidden = list.length < 2; $('mAll').hidden = list.length < 2; if (!cur) return;
-    $('mSongs').replaceChildren(...list.map(s => { const b = el('button', { type: 'button', textContent: s.o.name, onclick: () => { M.cur = s; render(); } }); b.setAttribute('aria-pressed', s === cur); return b; }));
+    stop(); pos = 0; solo = -1; const { list, cur } = M; $('mDrop').classList.toggle('small', !!cur); $('mMain').hidden = $('mPlay2').hidden = !cur; $('mSongs').hidden = list.length < 2; $('mAll').hidden = list.length < 2; if (!cur) return;
+    $('mSongs').replaceChildren(...list.map(s => { const b = el('button', { type: 'button', textContent: s.o.name, onclick: () => { M.cur = s; render(); } }); b.setAttribute('aria-pressed', s === cur); const x = el('button', { type: 'button', textContent: '×', title: '목록에서 빼기', onclick: () => drop(s) }); x.setAttribute('aria-label', s.o.name + ' 빼기'); return el('span', { className: 'pair' }, b, x); }));
     const o = cur.o; $('mName').value = o.name; $('mMode').value = o.solo ? 'solo' : 'band'; $('mSolo').value = o.soloId; $('mBpm').value = +(o.bpm || cur.m.bpm).toFixed(2); $('mBeat').value = o.beat; $('mTr').value = o.transpose; $('mVel').value = o.vel; $('mGrid').value = o.grid; $('mPed').checked = o.pedal; $('mTrim').checked = o.trim; $('mBeg').checked = o.beg;
     table(); update();
   }
+  function drop(s) { const i = M.list.indexOf(s); M.list.splice(i, 1); if (M.cur === s) M.cur = M.list[Math.min(i, M.list.length - 1)]; render(); sayM(`목록에서 뺐습니다: ${s.o.name}`); }
   function table() {
     const { m, ps, o } = M.cur; $('mSoloL').hidden = !o.solo;
     $('mParts').replaceChildren(...m.parts.map((P, i) => {
@@ -113,21 +114,23 @@ function ScoreTabs({ $, el, say, head }) {
       const art = named(el('select', { disabled: !I.arts.length || o.solo, onchange: e => { s.art = +e.target.value; update(); } }, ...(I.arts.length ? I.arts.map(a => el('option', { value: a, textContent: BDO.ARTS[a], selected: a === s.art })) : [el('option', { textContent: '없음' })])), '주법');
       const oct = named(el('select', { disabled: P.drum || I.drum, onchange: e => { s.auto = e.target.value === 'auto'; s.shift = s.auto ? 0 : +e.target.value; update(); } }, el('option', { value: 'auto', textContent: '자동', selected: s.auto }), ...[36, 24, 12, 0, -12, -24, -36].map(k => el('option', { value: k, textContent: k > 0 ? `+${k / 12}` : `${k / 12}`, selected: !s.auto && k === s.shift }))), '옥타브');
       const vol = named(el('input', { type: 'number', min: 0, max: 100, value: s.volume, style: 'width:72px', onchange: e => { s.volume = Math.max(1, Math.min(100, +e.target.value || 1)); e.target.value = s.volume; update(); } }), '음량');
+      const ear = named(el('button', { type: 'button', className: 'ear', textContent: '듣기', disabled: o.solo && P.drum, onclick: () => hear(i) }), '이것만 듣기'); ear.setAttribute('aria-pressed', solo === i);
       return el('tr', { className: s.on && !(o.solo && P.drum) ? '' : 'off' }, td(on), td(el('div', { className: 'pn' }, el('span', { className: 'dot', style: `background:${COL[i % COL.length]}` }), lab), el('div', { className: 'sub', textContent: P.drum ? '드럼' : BDO.GM_NAMES[P.prog] })),
-        td(el('div', { className: 'num', textContent: P.notes.length.toLocaleString() }), el('div', { className: 'sub', textContent: P.drum ? '' : `${pn(P.min)}~${pn(P.max)}` })), td(sel, el('div', { className: 'w tiny', id: 'mw' + i })), td(art), td(oct), td(vol));
+        td(el('div', { className: 'num', textContent: P.notes.length.toLocaleString() }), el('div', { className: 'sub', textContent: P.drum ? '' : `${pn(P.min)}~${pn(P.max)}` })), td(sel, el('div', { className: 'w tiny', id: 'mw' + i })), td(art), td(oct), td(vol), td(ear));
     }));
   }
+  const pace = r => r.stats.bpm * r.stats.k;      // 악보의 실제 빠르기. 빠르기를 바꾸면 듣던 자리도 그만큼 옮긴다
   function update() {
-    stop(); const { cur } = M, w = [...cur.m.warn];
+    const { cur, res: was } = M, on = !!ac, w = [...cur.m.warn]; stop();
     try { M.res = conv(cur); w.push(...M.res.warn); M.res.perPart.forEach((p, i) => { const e = $('mw' + i); if (e) e.textContent = [p.shift ? `자동 ${p.shift > 0 ? '+' : ''}${p.shift / 12}옥타브` : '', p.folded ? `음역 밖 ${p.folded}개를 옥타브 이동` : '', p.lost ? `대응 소리 없음 ${p.lost}개 제외` : ''].filter(Boolean).join(', '); }); } catch (x) { M.res = null; w.push(x.message); }
     if (!cur.m.constant) w.push(`템포가 ${cur.m.lo.toFixed(0)}~${cur.m.hi.toFixed(0)} BPM으로 바뀌는 곡입니다. 소리는 원곡 빠르기를 따르지만 작곡 창의 마디 선과는 어긋납니다`);
     if (M.res && M.res.stats.k > 1) w.push(`200 BPM이 넘어 작곡 창에 표시되는 값은 ${M.res.stats.bpm}입니다. 실제 빠르기는 같습니다`);
     $('mWarns').hidden = !w.length; $('mWarns').replaceChildren(el('ul', {}, ...w.map(t => el('li', { textContent: t }))));
     if (M.res && M.res.score.groups.length > 5) $('mWarns').append(el('button', { type: 'button', textContent: '악기를 5종으로 줄이기', onclick: () => { cur.ps = BDO.limitFive(cur.m, cur.ps); table(); update(); } }));
-    $('mSave').disabled = !M.res; pos = 0; draw();
+    $('mSave').disabled = !M.res; pos = M.res && was ? Math.min(pos * pace(was) / pace(M.res), M.res.stats.length) : 0; draw(); if (on && M.res) play();
   }
   const bind = (id, f) => $(id).addEventListener('change', e => { f(M.cur.o, e.target); table(); update(); });
-  $('mName').addEventListener('change', e => { M.cur.o.name = BDO.safeName(e.target.value); e.target.value = M.cur.o.name; const b = $('mSongs').children[M.list.indexOf(M.cur)]; if (b) b.textContent = M.cur.o.name; });
+  $('mName').addEventListener('change', e => { M.cur.o.name = BDO.safeName(e.target.value); e.target.value = M.cur.o.name; const b = $('mSongs').children[M.list.indexOf(M.cur)]; if (b) b.firstChild.textContent = M.cur.o.name; });
   bind('mMode', (o, t) => { o.solo = t.value === 'solo'; }); bind('mSolo', (o, t) => { o.soloId = +t.value; }); bind('mBeat', (o, t) => { o.beat = +t.value; });
   bind('mBpm', (o, t) => { const v = +t.value; o.bpm = v >= 20 && v <= 400 && Math.abs(v - M.cur.m.bpm) > .006 ? v : null; t.value = +(o.bpm || M.cur.m.bpm).toFixed(2); });
   bind('mTr', (o, t) => { o.transpose = Math.max(-24, Math.min(24, Math.round(+t.value) || 0)); t.value = o.transpose; });
@@ -142,24 +145,29 @@ function ScoreTabs({ $, el, say, head }) {
     if (res) {
       const L = res.stats.length; let lo = 127, hi = 0; for (const g of res.score.groups) for (const n of g.notes) { lo = Math.min(lo, n.p); hi = Math.max(hi, n.p); }
       const h = Math.max(2 * r, (H - 16 * r) / (hi - lo + 1));
-      for (const g of res.score.groups) { const k = cur.o.solo ? 0 : cur.ps.findIndex(p => p.on && p.id === g.id); x.fillStyle = COL[Math.max(0, k) % COL.length]; for (const n of g.notes) x.fillRect(n.s / L * W, 8 * r + (hi - n.p) / (hi - lo + 1) * (H - 16 * r), Math.max(1.5 * r, n.d / L * W - .5), h * .85); }
+      for (const g of res.score.groups) { const k = cur.o.solo ? 0 : cur.ps.findIndex(p => p.on && p.id === g.id); x.fillStyle = COL[Math.max(0, k) % COL.length]; x.globalAlpha = solo >= 0 && !cur.o.solo && g.id !== cur.ps[solo].id ? .22 : 1; for (const n of g.notes) x.fillRect(n.s / L * W, 8 * r + (hi - n.p) / (hi - lo + 1) * (H - 16 * r), Math.max(1.5 * r, n.d / L * W - .5), h * .85); }
     }
     needle();
   }
-  function needle() { const c = $('mRoll'), x = c.getContext('2d'), L = M.res ? M.res.stats.length : 0; x.clearRect(0, 0, c.width, c.height); if (back) x.drawImage(back, 0, 0); if (L) { x.fillStyle = '#fff'; x.fillRect(pos / L * c.width, 0, 2 * (devicePixelRatio || 1), c.height); } $('mTime').textContent = `${mmss(pos)} / ${mmss(L)}`; }
+  function needle() { const c = $('mRoll'), x = c.getContext('2d'), L = M.res ? M.res.stats.length : 0; x.clearRect(0, 0, c.width, c.height); if (back) x.drawImage(back, 0, 0); if (L) { x.fillStyle = '#fff'; x.fillRect(pos / L * c.width, 0, 2 * (devicePixelRatio || 1), c.height); } $('mTime').textContent = $('mPlay2').lastChild.textContent = `${mmss(pos)} / ${mmss(L)}`; }
   const seek = ms => { const on = !!ac; stop(); pos = Math.max(0, Math.min(M.res.stats.length, ms)); needle(); if (on) play(); };
   addEventListener('resize', () => now === 'make' && M.cur && draw());
   $('mRoll').onclick = e => { if (M.res) seek(e.offsetX / $('mRoll').clientWidth * M.res.stats.length); };
   $('mRoll').onkeydown = e => { if (!M.res || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); seek(pos + (e.key === 'ArrowRight' ? 5000 : -5000)); };
 
   /* 재생: 실제 악기를 녹음한 소리(sounds.js)로 내고, 맞는 녹음이 없거나 꺼 두었으면 간단한 소리로 낸다 */
-  let ac = null, timer = 0, frame = 0; const NOTE = $('mNote').textContent;
-  function stop() { if (ac) { ac.close(); ac = null; clearInterval(timer); cancelAnimationFrame(frame); } $('mPlay').textContent = '재생'; }
+  let ac = null, timer = 0, frame = 0, solo = -1; const NOTE = $('mNote').textContent;      // solo: 이 파트만 들려준다. -1이면 모두
+  function face() { for (const b of [$('mPlay'), $('mPlay2')]) { b.setAttribute('aria-label', ac ? '멈춤' : '재생'); b.querySelector('path').setAttribute('d', ac ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3v18l15-9z'); } }
+  function stop() { if (ac) { ac.close(); ac = null; clearInterval(timer); cancelAnimationFrame(frame); } face(); }
+  /* 파트 하나만 들려준다. 다시 누르면 모두 들려준다. 저장되는 악보와는 상관없다 */
+  function hear(i) { const on = !!ac; stop(); solo = solo === i ? -1 : i; $('mParts').querySelectorAll('.ear').forEach((b, k) => b.setAttribute('aria-pressed', k === solo)); draw(); if (on || solo >= 0) play(); }
+  const heard = () => { const { cur, res } = M; return solo < 0 ? res.score.groups : BDO.convert(cur.m, { ...cur.o, ps: cur.ps.map((s, i) => ({ ...s, on: i === solo })) }).score.groups; };
   async function play() {
-    const { res } = M; if (!res) return; if (pos >= res.stats.length - 50) pos = 0;
-    ac = new AudioContext(); $('mPlay').textContent = '정지'; const A = ac, out = A.createDynamicsCompressor(), G = A.createGain(), H = A.createGain(); G.gain.value = .32; H.gain.value = .37; G.connect(out); H.connect(out); out.connect(A.destination);      // G: 간단한 소리, H: 녹음한 소리. 곡 32개에서 둘의 크기(K 가중)가 같아지게 맞췄다
+    const { res } = M; if (!res) return; if (pos >= res.stats.length - 50) pos = 0; let groups; try { groups = heard(); } catch { hear(solo); return sayM('이 파트에는 들려줄 음이 없습니다', 'bad'); }
+    if (solo >= 0) { const l = groups.flatMap(g => g.notes), first = a => l.reduce((m, n) => (n.s + n.d > a ? Math.min(m, n.s) : m), Infinity), next = first(pos); if (next > pos + 2000) pos = Math.max(0, (next < Infinity ? next : first(0)) - 500); }      // 이 파트가 한참 쉬는 자리면 다음에 나오는 곳으로 건너뛴다
+    ac = new AudioContext(); face(); const A = ac, out = A.createDynamicsCompressor(), G = A.createGain(), H = A.createGain(); G.gain.value = .32; H.gain.value = .37; G.connect(out); H.connect(out); out.connect(A.destination);      // G: 간단한 소리, H: 녹음한 소리. 곡 32개에서 둘의 크기(K 가중)가 같아지게 맞췄다
     const hiss = A.createBuffer(1, A.sampleRate * .3, A.sampleRate), hd = hiss.getChannelData(0); for (let i = 0; i < hd.length; i++) hd[i] = Math.random() * 2 - 1;
-    const from = pos, all = res.score.groups.flatMap(g => { const I = BDO.inst(g.id); return g.notes.map(n => ({ ...n, I, vol: g.volume / 100, real: I.drum ? 'drums' : Real.game(I.id, n.p) })); }).filter(n => n.s >= from - 1 || (!n.I.drum && n.s + n.d > from + 50)).sort((a, b) => a.s - b.s);      // 앞에서 시작해 아직 울리는 음도 들려준다
+    const from = pos, all = groups.flatMap(g => { const I = BDO.inst(g.id); return g.notes.map(n => ({ ...n, I, vol: g.volume / 100, real: I.drum ? 'drums' : Real.game(I.id, n.p) })); }).filter(n => n.s >= from - 1 || (!n.I.drum && n.s + n.d > from + 50)).sort((a, b) => a.s - b.s);      // 앞에서 시작해 아직 울리는 음도 들려준다
     const real = $('mReal').checked, need = real ? new Set(all.map(n => n.real).filter(Boolean)) : new Set(); if (need.size) { const ok = await Real.load(need); if (ac !== A) return; $('mNote').textContent = ok ? NOTE : '악기 소리 파일(tool 폴더의 sounds)을 찾지 못해 간단한 소리로 들려줍니다.'; }
     const t0 = A.currentTime + .08; let i = 0;
     const drum = (n, t, g, v) => {
@@ -169,21 +177,24 @@ function ScoreTabs({ $, el, say, head }) {
     };
     const voice = n => {
       const s = t0 + (n.s - from) / 1000, t = Math.max(A.currentTime, s), d = Math.max(.05, s + n.d / 1000 - t);
-      if (real && n.real && Real.ready(n.real)) return n.I.drum ? Real.hit(A, H, Real.set(n.I.id, n.p), .5 * (n.v / 127) ** 1.5 * n.vol / .7, t) : Real.note(A, H, n.real, n.p, (n.v / 100) ** 1.5 * n.vol / .7, t, t + d, t - s);
-      const g = A.createGain(), v = (n.v / 127) ** 1.5 * n.vol * .5; g.connect(G); if (n.I.drum) return drum(n, t, g, v);
+      if (real && n.real && Real.ready(n.real)) return n.I.drum ? Real.hit(A, H, Real.set(n.I.id, n.p), .5 * (n.v / 127) ** 1.5 * n.vol, t) : Real.note(A, H, n.real, n.p, (n.v / 100) ** 1.5 * n.vol, t, t + d, t - s);
+      const g = A.createGain(), v = (n.v / 127) ** 1.5 * n.vol * .35; g.connect(G); if (n.I.drum) return drum(n, t, g, v);
       const o = A.createOscillator(), id = n.I.id, held = n.I.fam === '관' || id === 18 || id === 8 || (id >= 20 && id < 36); o.type = n.I.fam === '관' ? 'sine' : id === 18 || id === 8 || (id >= 32 && id < 39) ? 'sawtooth' : 'triangle'; o.frequency.value = 440 * 2 ** ((n.p - 69) / 12);
       const k = o.type === 'sawtooth' ? .4 : 1; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + (held ? .03 : .005)); if (held) g.gain.setValueAtTime(v * k, t + Math.max(.03, d - .02)); else g.gain.exponentialRampToValueAtTime(Math.max(.0005, v * k * .25), t + Math.max(.02, d)); g.gain.linearRampToValueAtTime(0, t + d + .06); o.connect(g); o.start(t); o.stop(t + d + .08);
     };
     const L = res.stats.length, tick = () => { if (ac !== A) return; const till = from + (A.currentTime - t0) * 1000 + 1600; while (i < all.length && all[i].s < till) voice(all[i++]); }; tick(); timer = setInterval(tick, 60);      // 창이 가려지면 이 함수가 1초에 한 번만 불리므로 넉넉히 앞서 예약한다
     const move = () => { if (ac !== A) return; pos = Math.max(from, from + (A.currentTime - t0) * 1000); if (pos >= L) { stop(); pos = 0; needle(); return; } needle(); frame = requestAnimationFrame(move); }; move();
   }
-  $('mPlay').onclick = () => (ac ? stop() : play());
+  const toggle = () => (ac ? stop() : play()); $('mPlay').onclick = $('mPlay2').onclick = toggle;
+  /* 스페이스 키로 재생. 마우스로 단추를 누른 뒤에도 재생이 되게 하고, 탭 키로 단추에 가 있을 때만 그 단추를 누른다 */
+  let tabbed = false; addEventListener('pointerdown', () => { tabbed = false; }, true); addEventListener('keydown', e => { if (e.key === 'Tab') tabbed = true; }, true);
+  addEventListener('keydown', e => { if (now !== 'make' || e.code !== 'Space' || !M.res || e.ctrlKey || e.altKey || e.metaKey || (e.target.closest?.('button,input,select,summary,a') && (tabbed || !e.target.matches('button,input[type=checkbox]')))) return; e.preventDefault(); toggle(); });
   $('mReal').checked = LS.get('실제 악기 소리') !== '0'; $('mReal').onchange = () => { LS.set('실제 악기 소리', $('mReal').checked ? '1' : '0'); $('mNote').textContent = NOTE; if (ac) seek(pos); };
 
   /* 저장 */
   let held = null;      // 작성자 이름이 비어 있어 저장하지 않고 기다리는 곡들
   async function save(list, force) {
-    if (!me && !force) { held = list; $('mForce').hidden = false; return sayM('작곡자 이름이 비어 있습니다. 이대로 저장하면 작곡자와 편곡자가 MIDI로 들어갑니다', 'bad'); }
+    if (!me && !force) { held = list; $('mForce').hidden = false; $('nBox').open = true; $('nA').focus(); return sayM('작곡자 이름이 비어 있습니다. 이대로 저장하면 작곡자와 편곡자가 MIDI로 들어갑니다', 'bad'); }
     $('mSave').disabled = $('mAll').disabled = true; const done = [], bad = [], D = await perm();
     for (const s of list) try { done.push(await put(D, BDO.safeName(s.o.name), BDO.build(conv(s).score), list.length > 1)); } catch (x) { bad.push(`${s.o.name}: ${x.message}`); }
     $('mSave').disabled = !M.res; $('mAll').disabled = false; report(sayM, D, done, bad);
@@ -213,19 +224,27 @@ function ScoreTabs({ $, el, say, head }) {
   }
   function eRow(e) {
     const lock = own(e) === 'other', tr = el('tr'), T = [0, 1, 2].map(() => el('div', { className: 'w tiny' })), named = (x, what) => { x.setAttribute('aria-label', `${e.name0} ${what}`); return x; }, td = (c, ...x) => el('td', { className: c }, ...x);
-    const fresh = () => { T[0].textContent = tip(e.name, RARE); T[2].textContent = lock ? '' : e.author2 ? tip(e.author2, ODD) : '이름이 비어 있습니다'; tr.className = eChg(e) ? 'chg' : ''; eFoot(); };
+    const back = el('button', { type: 'button', className: 'link', textContent: '처음으로', title: '이 곡에서 고친 것을 불러온 때로 되돌립니다', onclick: () => { Object.assign(e, eMake(e.name0, e.u)); const r = eRow(e); tr.replaceWith(r); eFoot(); r.querySelector('input').focus(); } });
+    const fresh = () => { back.hidden = !eChg(e); T[0].textContent = tip(e.name, RARE); T[2].textContent = lock ? '' : e.author2 ? tip(e.author2, ODD) : '이름이 비어 있습니다'; tr.className = eChg(e) ? 'chg' : ''; eFoot(); };
     const text = (k, max, what, off, fix) => { const x = el('input', { type: 'text', maxLength: max, value: e[k], disabled: off, autocomplete: 'off', oninput: () => { e[k] = x.value; fresh(); }, onchange: () => { x.value = e[k] = fix(x.value); fresh(); } }); return named(x, what); };
     const tick = (on, off, what, f) => { const x = el('input', { type: 'checkbox', checked: on, disabled: off, onchange: () => { f(x.checked); fresh(); } }); return named(x, what); };
     const note = !lock ? '' : nm.reg ? '다른 사람 계정으로 만든 악보라 곡 이름만 바꿀 수 있습니다' : '계정 번호가 든 악보라 곡 이름만 바꿀 수 있습니다. 직접 만든 악보라면 "내 계정 등록"을 먼저 해 주세요';
-    tr.append(td('', text('name', 60, '곡 이름', false, v => (v === e.name0 ? v : BDO.safeName(v))), T[0], el('div', { className: 'sub', textContent: about(e.i) }), el('div', { className: 'sub', textContent: note })),
+    tr.append(td('', text('name', 60, '곡 이름', false, v => (v === e.name0 ? v : BDO.safeName(v))), T[0], el('div', { className: 'sub' }, about(e.i), back), el('div', { className: 'sub', textContent: note })),
       td('', text('author', 30, '작곡자 (바꿀 수 없음)', true, clean), T[1]), td('', text('author2', 30, '편곡자', lock, clean), T[2]),
       td('c', tick(e.editable, lock, '다른 사람이 수정 가능', v => { e.editable = v; })), td('c', lock ? el('span', { className: 'sub', textContent: '있음' }) : tick(hasId(e), !nm.reg, '내 계정 번호 넣기', v => { e.acct = v; })),
       td('c', el('button', { type: 'button', textContent: '빼기', title: '목록에서만 뺍니다. 파일은 그대로 있습니다', onclick: () => { eds = eds.filter(x => x !== e); eDraw(); } })));
     fresh(); return tr;
   }
-  function eDraw() { $('eDrop').classList.toggle('small', !!eds.length); $('eList').hidden = !eds.length; $('eAll').hidden = eds.length < 2; $('eAcct').textContent = nm.reg ? '내 계정 다시 등록' : '내 계정 등록'; $('etb').replaceChildren(...eds.map(eRow)); eFoot(); }
+  /* 찾는 말이나 '바꾼 곡만 보기'로 추린다. 고치는 동안 줄이 사라지지 않게 목록을 다시 그릴 때만 고른다. 한꺼번에 바꾸기는 보이는 곡에만 한다 */
+  const flat = s => s.normalize('NFC').toLowerCase().replace(/\s+/g, ''), eSeen = e => { const q = flat($('eFind').value); return [e.name0, e.name, e.author, e.author2].some(s => flat(s).includes(q)) && (!$('eOnly').checked || eChg(e)); };
+  function eDraw() {
+    if ($('eSift').hidden = eds.length <= 5) { $('eFind').value = ''; $('eOnly').checked = false; } for (const e of eds) e.seen = eSeen(e); const l = eds.filter(e => e.seen), some = l.length < eds.length;
+    $('eDrop').classList.toggle('small', !!eds.length); $('eList').hidden = !eds.length; $('eAll').hidden = eds.length < 2; $('eAcct').textContent = nm.reg ? '내 계정 다시 등록' : '내 계정 등록'; $('etb').replaceChildren(...l.map(eRow)); $('eNone').hidden = !eds.length || !!l.length;
+    $('eCount').textContent = some ? `${eds.length}곡 가운데 ${l.length}곡` : eds.length > 1 ? `${eds.length}곡` : ''; $('eAllT').textContent = some ? `보이는 ${l.length}곡만 한꺼번에 바꾸기` : '한꺼번에 바꾸기'; eFoot();
+  }
+  $('eFind').oninput = $('eOnly').onchange = eDraw;
   function eFoot() { const n = eds.filter(eChg).length; $('eNew').disabled = $('eRep').disabled = !n; $('eRep').textContent = n ? `원본 바꾸기 (${n}곡)` : '원본 바꾸기'; $('eRep').hidden = !canPick; }
-  const each = f => { let n = 0; for (const e of eds) if (f(e) !== false) n++; eDraw(); return n; };
+  const each = f => { let n = 0; for (const e of eds) if (e.seen && f(e) !== false) n++; eDraw(); return n; };
   $('eSet').onclick = () => { const b = clean($('eB').value); if (!b) return sayE('바꿀 편곡자 이름을 적어 주세요', 'bad'); const n = each(e => { if (own(e) === 'other') return false; e.author2 = b; }); sayE(`${n}곡의 이름을 바꿨습니다. 아직 저장하지 않았습니다`); };
   for (const [id, v] of [['eOn', true], ['eOff', false]]) $(id).onclick = () => { const n = each(e => { if (own(e) === 'other') return false; e.editable = v; }); sayE(`${n}곡을 수정 ${v ? '가능하게' : '못 하게'} 했습니다. 아직 저장하지 않았습니다`); };
   /* 다 빼면 빈 이름이 되는 것(일본어 이름 등)은 그대로 두고 직접 적게 한다 */
@@ -234,7 +253,7 @@ function ScoreTabs({ $, el, say, head }) {
     each(e => { const t = tidy(e.name.replace(r, ' ')); if (t !== tidy(e.name)) { if (t) e.name = BDO.safeName(t); else left++; } if (own(e) !== 'other') for (const k of ['author2']) { const v = e[k].replace(ODD, ''); if (v) e[k] = v; else left++; } });
     sayE(left ? `특수문자를 뺐습니다. 남는 글자가 없는 이름 ${left}개는 그대로 두었으니 직접 적어 주세요` : '특수문자를 뺐습니다. 아직 저장하지 않았습니다', left ? 'bad' : '');
   };
-  $('eClear').onclick = () => { eds = []; eDraw(); sayE('바꿀 악보를 넣어 주세요'); };
+  $('eClear').onclick = () => { eds = []; $('eFind').value = ''; eDraw(); sayE('바꿀 악보를 넣어 주세요'); };
   $('eOpen').onclick = openScores('fEdit', info); takes('fEdit', info);
   $('eAcct').onclick = () => $('fAcct').click();
   $('fAcct').onchange = async e => {
@@ -267,7 +286,7 @@ function ScoreTabs({ $, el, say, head }) {
       } else n = await put(D, to, u, list.length > 1);
       Object.assign(e, eMake(n, u)); done.push(n);
     } catch (x) { bad.push(`${e.name0}: ${x.message}`); }
-    if (undo.length) try { await dbDo('readwrite', s => s.put(undo, 'undo')); } catch { /* 되돌리기만 못 한다 */ } await eUndoShow(); eDraw();
+    if (undo.length) try { await dbDo('readwrite', s => s.put(undo, 'undo')); } catch { /* 되돌리기만 못 한다 */ } await eUndoShow(); $('eOnly').checked = false; eDraw();
     if (replace) sayE([done.length ? `원본을 바꿨습니다: ${names(done)}` : '', ...bad].filter(Boolean).join(' / '), bad.length ? 'bad' : 'good'); else report(sayE, D, done, bad);
   }
   $('eRep').onclick = () => eSave(true); $('eNew').onclick = () => eSave(false);
@@ -280,7 +299,7 @@ function ScoreTabs({ $, el, say, head }) {
   };
 
   /* ══════════ 세기 올리기: 음 세기와 (골랐을 때) 악기 음량만 바꾼다 ══════════ */
-  let vols = [];
+  let vols = [], only = [];      // only: 세기를 올릴 악기. 비어 있으면 전체 악기
   const SKIP = [0, 1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90]; $('vSkip').replaceChildren(...SKIP.map(v => el('option', { value: v, textContent: v ? `상위 ${v}% 제외` : '안 함: 가장 센 음 기준' })));
   async function loud(files) {
     const bad = []; let n = 0;
@@ -289,19 +308,27 @@ function ScoreTabs({ $, el, say, head }) {
   }
   $('vOpen').onclick = openScores('fLoud', loud); takes('fLoud', loud);
   function vCard(x, { base, skip, every }) {
-    const b = base !== '' && BOOST.ids(x.s).includes(+base) ? +base : null, r = x.r = BOOST.run(x.s, { base: b, skip, all: every, vol100: $('vVol').checked });
+    const b = base !== '' && BOOST.ids(x.s).includes(+base) ? +base : null, r = x.r = BOOST.run(x.s, { only: only.length ? only : null, base: b, skip, all: every, vol100: $('vVol').checked }), who = only.length ? '고른 악기의 ' : '';
     const line = (cls, ...c) => el('p', { className: cls }, ...c), big = t => el('b', { textContent: t });
-    const res = every ? (r.louder ? line('res', big('모든 음 → 127'), ' (원래 세기와 상관없이 전부 최대)') : line('res none', '모든 음이 이미 127입니다.'))
-      : r.add ? line('res', big(`모든 음 +${r.add}`), ` (${skip ? '기준' : '최대'} 세기 ${r.top} → 127${b != null ? `, ${instName(b)} 기준` : ''})`)
-        : line('res none', `가장 센 음이 이미 127이라 더할 값이 없습니다. 더 키우려면 위 옵션에서 ${skip ? '더 높은 비율을' : '"상위 % 제외"를'} 고르거나 "모든 음을 127(최대)로 똑같이"를 켜 보세요.`);
+    const res = r.none ? line('res none', '고른 악기가 없는 악보라 그대로 둡니다.')
+      : every ? (r.louder ? line('res', big(who + '모든 음 → 127'), ' (원래 세기와 상관없이 전부 최대)') : line('res none', who + '모든 음이 이미 127입니다.'))
+      : r.add ? line('res', big(`${who}모든 음 +${r.add}`), ` (${skip ? '기준' : '최대'} 세기 ${r.top} → 127${b != null ? `, ${instName(b)} 기준` : ''})`)
+        : line('res none', `${who}가장 센 음이 이미 127이라 더할 값이 없습니다. 더 키우려면 위 옵션에서 ${!only.length && r.rows.length > 1 ? '올릴 악기나 ' : ''}${skip ? '더 높은 비율을' : '"상위 % 제외"를'} 고르거나 "모든 음을 127(최대)로 똑같이"를 켜 보세요.`);
     const th = (t, c = 'num') => el('th', { textContent: t, className: c }), td = t => el('td', { className: 'num', textContent: t }), ch = (a, b) => (a === b ? `${a}` : `${a} → ${b}`);
     const del = el('button', { type: 'button', textContent: '빼기', onclick: () => { vols = vols.filter(y => y !== x); vDraw(); } }); del.setAttribute('aria-label', x.name + ' 빼기');
     return el('section', { className: 'card' }, el('div', { className: 'top' }, el('h2', { textContent: x.name }), del), res, el('div', { className: 'tw' }, el('table', { className: 'nums' }, el('thead', {}, el('tr', {}, th('악기', ''), th('음'), th('최대 세기'), th('평균 세기'), th('음량'), th(every ? '127로 바뀐 음' : '127에서 멈춘 음'))),
-      el('tbody', {}, ...r.rows.map(q => el('tr', {}, el('td', { textContent: instName(q.id) }), td(q.n.toLocaleString()), td(ch(q.max, q.max2)), td(ch((q.sum / q.n).toFixed(1), (q.sum2 / q.n).toFixed(1))), td(ch(q.vol, q.vol2)), td(q.cap ? `${q.cap}개 (${(q.cap / q.n * 100).toFixed(1)}%)` : '0개')))))));
+      el('tbody', {}, ...r.rows.map(q => el('tr', { className: q.on ? '' : 'off' }, el('td', { textContent: instName(q.id) }), td(q.n.toLocaleString()), td(ch(q.max, q.max2)), td(ch((q.sum / q.n).toFixed(1), (q.sum2 / q.n).toFixed(1))), td(ch(q.vol, q.vol2)), td(!q.on ? '그대로 둠' : q.cap ? `${q.cap}개 (${(q.cap / q.n * 100).toFixed(1)}%)` : '0개')))))));
+  }
+  /* 세기를 올릴 악기 버튼. 고른 것은 그 악기가 든 악보를 빼도 저절로 풀리지 않는다. 악기가 달라졌을 때만 버튼을 새로 만든다(누를 때마다 만들면 키보드로 고르던 자리를 잃는다) */
+  function vPick(all) {
+    const box = $('vOnly'), ids = [...new Set([...all, ...only])];
+    if (box.dataset.ids !== `${ids}`) { box.dataset.ids = ids; box.replaceChildren(...['', ...ids].map(i => el('button', { type: 'button', value: i, textContent: i === '' ? '전체 악기' : instName(i), onclick: () => { only = i === '' ? [] : only.includes(i) ? only.filter(x => x !== i) : [...only, i]; vDraw(); } }))); }
+    for (const b of box.children) b.setAttribute('aria-pressed', b.value === '' ? !only.length : only.includes(+b.value));
+    return only.length ? all.filter(i => only.includes(i)) : all;
   }
   function vDraw() {
     const some = vols.length > 0; $('vDrop').classList.toggle('small', some); $('vSet').hidden = !some;
-    const keep = $('vBase').value, all = [...new Set(vols.flatMap(x => BOOST.ids(x.s)))]; $('vBase').replaceChildren(el('option', { value: '', textContent: '전체 악기' }), ...all.map(i => el('option', { value: i, textContent: instName(i) }))); $('vBase').value = keep !== '' && all.includes(+keep) ? keep : '';
+    const keep = $('vBase').value, all = vPick([...new Set(vols.flatMap(x => BOOST.ids(x.s)))]); $('vBase').replaceChildren(el('option', { value: '', textContent: only.length ? '고른 악기 전체' : '전체 악기' }), ...all.map(i => el('option', { value: i, textContent: instName(i) }))); $('vBase').value = keep !== '' && all.includes(+keep) ? keep : '';
     const how = { base: $('vBase').value, skip: +$('vSkip').value, every: $('vAll').checked }; $('vSkip').disabled = $('vBase').disabled = how.every; $('vList').replaceChildren(...vols.map(x => vCard(x, how)));
     const n = vols.filter(x => x.r.changed).length; $('vSave').disabled = !n; $('vSave').textContent = vols.length > 1 ? `${n}개 저장` : '저장';
   }
@@ -317,12 +344,12 @@ function ScoreTabs({ $, el, say, head }) {
   (async () => {
     await null;      // app.html이 이 함수의 답을 받아 둔 다음에 시작한다
     try { const j = JSON.parse(LS.get('bdo-me-fixed') || 'null'); if (j && typeof j.a === 'string') nm = { a: COMPOSER, a2: clean(j.a2 || ''), reg: j.reg && j.reg.b.length === 8 ? j.reg : null, useId: !!j.useId }; } catch { /* 처음 쓰거나 망가진 기록 */ }
-    showMe(); eUndoShow(); if (canPick) try { dir = await dbDo('readonly', s => s.get('dir')) || null; head(); } catch { /* 저장을 못 쓰는 브라우저 */ }
+    showMe(); $('nBox').open = !me; eUndoShow(); if (canPick) try { dir = await dbDo('readonly', s => s.get('dir')) || null; head(); } catch { /* 저장을 못 쓰는 브라우저 */ }
   })();
   return {
     make, info, loud, canPick, pickFolder, leave: stop,
     enter(tab) { now = tab; if (tab === 'make' && M.cur) draw(); },
     /* 머리말에 보여 줄 말 */
-    where: () => `${me ? `작곡자 ${me.author}, 편곡자 ${me.author2}` : '작성자 이름을 아직 정하지 않았습니다'} · 저장 위치: ${dir ? dir.name + ' 폴더' : '다운로드 폴더'}`, linked: () => !!dir,
+    where: () => `저장 위치: ${dir ? dir.name + ' 폴더' : '다운로드 폴더'}`, linked: () => !!dir,
   };
 }

@@ -28,98 +28,114 @@
 :root{color-scheme:light dark;--bg:#f3f5f4;--card:#fff;--ink:#18211f;--sub:#5a6865;--line:#d5dcda;--ac:#0f6b5c;--acink:#fff;--soft:#e3eeeb;--warn:#8a4b00;--warnbg:#fdf0dc;--roll:#142320;--bad:#a3261c}
 @media(prefers-color-scheme:dark){:root{--bg:#111715;--card:#1a2220;--ink:#e6ecea;--sub:#9fafab;--line:#33403d;--ac:#5cc4ae;--acink:#08211b;--soft:#22332f;--warn:#f1c27d;--warnbg:#33270f;--roll:#0b1210;--bad:#ff9c90}}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:92px;word-break:keep-all}
-.wrap{max-width:1080px;margin:0 auto;padding:20px}
-header,.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}header{margin-bottom:16px}
-h1{font-size:22px;margin:0;letter-spacing:-.02em}h2{font-size:16px;margin:0 0 10px}.top h2{margin:0}p{margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding-bottom:88px;word-break:keep-all}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+h1{font-size:19px;margin:0;letter-spacing:-.02em}h2{font-size:16px;margin:0 0 10px}p{margin:0}
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}.top h2{margin:0;min-width:0;overflow-wrap:anywhere}h2 .sub{font-weight:400;margin-inline-start:4px}
 button,select,input{font:inherit;color:inherit}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 13px;cursor:pointer;min-height:38px;text-decoration:none}
-button:hover,.btn:hover{border-color:var(--ac)}.pri{background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:700}button:disabled,select:disabled{opacity:.5;cursor:default}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:7px 13px;cursor:pointer;min-height:38px;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--ac)}.pri{background:var(--ac);color:var(--acink);border-color:var(--ac);font-weight:700}.sec{background:var(--soft);border-color:var(--soft);color:var(--ac);font-weight:600}button:disabled,select:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--ac);outline-offset:2px}
-select,input[type=text],input[type=number]{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 8px;min-height:36px;max-width:100%}
+select,input[type=text],input[type=number],input[type=search]{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:6px 8px;min-height:36px;max-width:100%}input[type=search]{width:240px}
+/* 머리줄: 이름, 탭, 저장 위치가 한 줄에 */
+header{display:flex;flex-wrap:wrap;align-items:stretch;gap:0 20px;border-bottom:1px solid var(--line);margin-bottom:16px}h1{align-self:center;white-space:nowrap}
+.tabs{display:flex;gap:2px}.tabs button{border:0;border-block:3px solid transparent;border-radius:0;background:none;color:var(--sub);padding:0 16px;min-height:60px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ac)}.tabs button:focus-visible{outline-offset:-4px}
+.where{display:flex;align-items:center;gap:12px;margin-inline-start:auto;padding:10px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
-.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:8px 8px 0 0;background:none;color:var(--sub);padding:9px 18px;font-weight:600;font-variant-numeric:tabular-nums}
-.tabs button:hover{color:var(--ink)}.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ac)}
-.drop{border:2px dashed var(--line);border-radius:14px;padding:46px 20px;text-align:center;background:var(--card);margin-bottom:14px}
-.drop.over{border-color:var(--ac);background:var(--soft)}.drop.small{padding:12px}.drop.small .big,.drop.small p{display:none}
-.big{font-size:20px;font-weight:700;margin-bottom:4px}.sub{color:var(--sub);font-size:14px}.drop p{margin:2px 0 12px}
+.big{font-size:20px;font-weight:700;margin-bottom:4px}.sub{color:var(--sub);font-size:14px}
+/* 파일 넣는 곳. 넣은 것이 있으면 한 줄로 줄어든다 */
+.drop{border:2px dashed var(--line);border-radius:14px;padding:46px 20px;text-align:center;background:var(--card);margin-bottom:14px}.drop p{margin:2px 0 14px}
 .btns{display:flex;flex-wrap:wrap;gap:8px}.drop .btns{justify-content:center}
+.drop.small{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:10px 16px;text-align:start}.drop.small .say{flex:1;min-width:230px}.drop.small .big{font-size:15px;margin:0}.drop.small p{margin:0}.drop.small .brief{display:none}
+#cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;pointer-events:none;background:color-mix(in srgb,var(--bg) 72%,transparent)}#cover>div{border:3px dashed var(--ac);border-radius:18px;background:var(--card);padding:34px 48px;text-align:center}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.opts label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--sub)}.opts label>*{color:var(--ink);font-size:15px}
-.opts.tight{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.opts .wide{grid-column:span 2}.chk{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}:is(.chk,.play) label{display:inline-flex;gap:7px;align-items:center}input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
-#gpu{margin-top:10px}.w{color:var(--warn)}
+.opts.tight{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.opts .wide{grid-column:span 2}.chk{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px}:is(.chk,.play,.btns) label{display:inline-flex;gap:7px;align-items:center}input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:var(--ac)}
+/* 변환 방식 고르기 */
+.ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.way{position:relative;display:flex;flex-direction:column;gap:1px;border:1px solid var(--line);border-radius:10px;padding:11px 14px 12px 42px;cursor:pointer}.way b{font-size:16px}
+.way input{position:absolute;inset:14px auto auto 14px;width:18px;height:18px;margin:0;accent-color:var(--ac)}.way:hover{border-color:var(--ac)}.way:has(:checked){border-color:var(--ac);background:var(--soft);box-shadow:inset 0 0 0 1px var(--ac)}.way:has(:disabled){opacity:.6;cursor:default;border-color:var(--line)}
+.way:has(:focus-visible){outline:3px solid var(--ac);outline-offset:2px}.way input:focus-visible{outline:0}.way .time{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}.ways+.sub{margin-top:10px}.ways~.opts{margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.w,.way .w{color:var(--warn)}
 #off,#need,.warns{background:var(--warnbg);color:var(--warn);border-radius:10px;padding:12px 16px;margin-bottom:14px}.warns ul{margin:0;padding-inline-start:18px}.warns button{margin-top:8px}
-.rows{list-style:none;margin:0;padding:0}.rows>li{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
-.top+.rows,h2+.rows{margin-top:10px}.rows>li:last-child{padding-bottom:0}
+.rows{list-style:none;margin:0;padding:0}.rows>li{border-top:1px solid var(--line);padding:11px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.top+.rows,h2+.rows,.top+.sub+.rows{margin-top:10px}.top+.sub{margin-top:8px}.rows>li:last-child{padding-bottom:0}
 .rows b{font-weight:600;overflow-wrap:anywhere}.rows .sub{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;background:var(--soft);color:var(--ac);font-size:13px;font-weight:600;border-radius:6px;padding:1px 8px;margin-inline-start:8px;vertical-align:1px}.tag.old{background:var(--warnbg);color:var(--warn)}
-.meter{grid-column:1/-1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ac);transition:width .4s}
-.loud{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:14px}.loud .res{margin:10px 0 12px;font-variant-numeric:tabular-nums}.res b{color:var(--ac);font-size:17px}.res.none{color:var(--warn)}
-#shelfL{max-height:340px;overflow-y:auto;padding-inline-end:4px}.more{margin-top:12px}
-footer{position:fixed;inset:auto 0 0 0;background:var(--card);border-top:1px solid var(--line)}footer .wrap{display:flex;gap:10px 16px;align-items:center;padding:12px 20px;flex-wrap:wrap}
+.tag{display:inline-block;background:var(--soft);color:var(--ac);font-size:13px;font-weight:600;border:1px solid var(--soft);border-radius:6px;padding:0 7px;margin-inline-start:7px;vertical-align:1px}.tag.how{background:none;border-color:var(--line);color:var(--sub)}.tag.old{background:var(--warnbg);border-color:var(--warnbg);color:var(--warn)}
+.meter{grid-column:1/-1;height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.meter i{display:block;height:100%;width:0;background:var(--ac);transition:width .4s}
+.loud{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:14px}.loud .res{margin:10px 0 12px;font-variant-numeric:tabular-nums}.loud .btns+.btns{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.res b{color:var(--ac);font-size:17px}.res.none{color:var(--warn)}
+#shelfL{max-height:min(420px,50vh);overflow-y:auto;padding-inline-end:4px}.more{margin-top:12px}
+footer{position:fixed;inset:auto 0 0 0;z-index:5;background:var(--card);border-top:1px solid var(--line)}footer .wrap{display:flex;gap:10px 16px;align-items:center;padding-block:11px;flex-wrap:wrap}
 #msg{flex:1;min-width:200px;overflow-wrap:anywhere}#msg.bad{color:var(--bad)}#msg.good{color:var(--ac);font-weight:600}
-details{color:var(--sub)}details summary{cursor:pointer;color:var(--ink);font-weight:600}details :is(p,ol,ul){margin:10px 0 0}details :is(ol,ul){padding-inline-start:22px}
+#msg:is(.good,.bad)::before{display:inline-grid;place-items:center;width:20px;height:20px;margin-inline-end:8px;border-radius:50%;color:var(--card);font-size:13px;font-weight:700;line-height:1}#msg.good::before{content:"✓";background:var(--ac)}#msg.bad::before{content:"!";background:var(--bad)}
+details{color:var(--sub)}details.card:not([open]){padding-block:12px}details summary{cursor:pointer;color:var(--ink);font-weight:600}summary .sub{font-weight:400;margin-inline-start:6px}details :is(p,ol,ul){margin:10px 0 0}details :is(ol,ul){padding-inline-start:22px}
+.help dl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px 18px;margin:14px 0 2px}.help dt{color:var(--ink);font-weight:600}.help dd{margin:0}
 input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allowed}
 .picks{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.picks [aria-pressed=true]{background:var(--soft);border-color:var(--ac);font-weight:700}
-#mRoll{display:block;width:100%;height:170px;background:var(--roll);border-radius:8px;cursor:pointer}.play{display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap}.num{font-variant-numeric:tabular-nums}
+.pair{display:inline-flex;max-width:100%}.pair button:first-child{border-start-end-radius:0;border-end-end-radius:0;overflow-wrap:anywhere}.pair button+button{border-start-start-radius:0;border-end-start-radius:0;border-inline-start:0;padding-inline:10px;color:var(--sub)}
+#mRoll{display:block;width:100%;height:170px;margin-top:14px;background:var(--roll);border-radius:8px;cursor:pointer}.play{display:flex;gap:10px 14px;align-items:center;margin-top:10px;flex-wrap:wrap}.num{font-variant-numeric:tabular-nums}
+#mPlay{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--ac);color:var(--acink)}#mPlay2{min-width:9.5em}:is(#mPlay,#mPlay2) svg{width:18px;height:18px;fill:currentColor;flex:none}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th{font-weight:600;font-size:13px;color:var(--sub);text-align:start;padding:6px 8px;white-space:nowrap}td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:middle}
-.tiny{font-size:13px}.c{text-align:center}.parts{min-width:820px}.parts select{width:100%}.parts tr.off td:not(:first-child){opacity:.45}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:7px}.pn{font-weight:600}
-.infos{min-width:940px}.infos td{vertical-align:top}.infos input[type=text]{width:100%}.infos tr.chg td:first-child{box-shadow:inset 4px 0 0 var(--ac)}.nums{min-width:620px}.nums .num{text-align:end;white-space:nowrap}
-.card>.res{margin:10px 0 12px;font-variant-numeric:tabular-nums}.top h2{min-width:0;overflow-wrap:anywhere}#p-info .top{margin-bottom:10px}
-@media(max-width:620px){.rows>li{grid-template-columns:minmax(0,1fr)}.opts .wide{grid-column:auto}}
+.tiny{font-size:13px}.c{text-align:center}.parts{min-width:880px}.parts select{width:100%}.parts tr.off td:not(:first-child,:last-child){opacity:.45}.parts [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acink)}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:7px}.pn{font-weight:600}
+.infos{min-width:940px}.infos td{vertical-align:top}.infos input[type=text]{width:100%}.infos tr.chg td:first-child{box-shadow:inset 4px 0 0 var(--ac)}.link{min-height:0;padding:0;margin-inline-start:8px;border:0;background:none;color:var(--ac);font-size:14px;text-decoration:underline}.nums{min-width:620px}.nums tr.off td{color:var(--sub)}.nums .num{text-align:end;white-space:nowrap}
+@media(min-width:1010px){.tw.long{overflow:visible}.tw.long thead{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px var(--line)}}
+.card>.res{margin:10px 0 12px;font-variant-numeric:tabular-nums}#p-info .top{margin-bottom:10px}
+.bulk{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}.bulk .opts{flex:1 1 380px}
+@media(max-width:900px){h1{padding:12px 0 2px}.tabs{order:3;flex-basis:100%;margin:0 -20px;padding:0 10px;overflow-x:auto;scrollbar-width:none}.tabs button{min-height:46px;padding:0 12px}}
+@media(max-width:620px){.rows>li{grid-template-columns:minmax(0,1fr)}.opts .wide{grid-column:auto}.help dl{display:block}.help dd{margin:2px 0 12px}.where{padding:8px 0}}
 </style></head><body><div class="wrap">
-<header><div><h1>노래를 MIDI로</h1><div class="sub" id="sub"></div></div><div class="btns"><button type="button" id="bDir">결과 폴더 열기</button><button type="button" id="sDir" hidden>Music 폴더 연결</button></div></header>
+<header><h1>노래를 MIDI로</h1>
 <div class="tabs" role="tablist" aria-label="할 일"><button type="button" role="tab" id="t-song" aria-controls="p-song">노래 변환</button><button type="button" role="tab" id="t-make" aria-controls="p-make">악보 만들기</button><button type="button" role="tab" id="t-info" aria-controls="p-info">악보 변경</button><button type="button" role="tab" id="t-loud" aria-controls="p-loud">세기 올리기</button></div>
+<div class="where"><span class="sub" id="sub"></span><button type="button" id="bDir">결과 폴더 열기</button><button type="button" id="sDir" hidden>Music 폴더 연결</button></div></header>
 <div id="p-song" role="tabpanel" aria-labelledby="t-song">
 <div id="off" role="alert" hidden>변환 프로그램이 꺼져 있습니다. 폴더의 <b>노래를 MIDI로.bat</b>을 두 번 누르면 다시 켜지고, 이 화면은 저절로 이어집니다. 악보를 다루는 다른 탭은 그대로 쓸 수 있습니다.</div>
 <div id="need" role="alert" hidden>설치가 끝나지 않아 노래를 변환할 수 없습니다. 폴더의 <b>처음 설치.bat</b>을 두 번 누르면 필요한 프로그램과 모델을 받습니다. 악보를 다루는 다른 탭은 그대로 쓸 수 있습니다.</div>
-<div id="drop" class="drop"><div class="big">노래를 여기에 끌어다 놓으세요</div><p class="sub">mp3, wav, flac, mp4처럼 소리가 든 파일이면 됩니다. 여러 곡도 한 번에 넣을 수 있습니다.</p><div class="btns"><button type="button" class="pri" id="bOpen">노래 파일 고르기</button><button type="button" id="bShelf" aria-expanded="false" aria-controls="shelf">자료 폴더에서 고르기</button></div></div>
+<section class="card" id="jobs" aria-labelledby="hJobs" hidden><div class="top"><h2 id="hJobs">변환하는 중</h2><span class="sub" id="jobsT"></span></div><ul class="rows" id="jobsL"></ul></section>
+<div id="drop" class="drop small"><div class="say"><div class="big">노래를 여기에 끌어다 놓으세요</div><p class="sub">mp3, wav, flac, mp4처럼 소리가 든 파일이면 됩니다. 여러 곡도 한 번에 넣을 수 있습니다.</p></div><div class="btns"><button type="button" class="pri" id="bOpen">노래 파일 고르기</button><button type="button" id="bShelf" aria-expanded="false" aria-controls="shelf">자료 폴더에서 고르기</button></div></div>
 <input type="file" id="fIn" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.oga,.opus,.wma,.aif,.aiff,.mp4,.m4v,.mkv,.webm,.mov,.avi,.wmv,.flv,.ts" multiple hidden>
-<section class="card" id="shelf" aria-labelledby="hShelf" hidden><div class="top"><h2 id="hShelf">자료 폴더의 노래</h2><button type="button" id="bShelfX">닫기</button></div><ul class="rows" id="shelfL"></ul></section>
-<section class="card" id="tray" aria-labelledby="hTray" hidden><h2 id="hTray">변환할 노래</h2><ul class="rows" id="trayL"></ul></section>
-<section class="card" aria-labelledby="hOpt"><h2 id="hOpt">옵션</h2><div class="opts">
-<label>방식<select id="oWay"><option value="big">정밀하게 (4분 노래에 20분쯤)</option><option value="small">보통으로 (4분 노래에 13분쯤)</option><option value="fast">빠르게 (4분 노래에 3분쯤)</option></select></label>
-<label>음 세기<select id="oLoud"></select></label>
+<section class="card" id="shelf" aria-labelledby="hShelf" hidden><div class="top"><h2 id="hShelf">자료 폴더의 노래</h2><div class="btns"><input type="search" id="sFind" placeholder="노래 이름으로 찾기" aria-label="자료 폴더에서 노래 찾기"><button type="button" id="bNew" hidden></button><button type="button" id="bShelfX">닫기</button></div></div><ul class="rows" id="shelfL"></ul></section>
+<section class="card" id="tray" aria-labelledby="hTray" hidden><div class="top"><h2 id="hTray">변환할 노래</h2><span class="sub" id="trayT"></span></div><ul class="rows" id="trayL"></ul></section>
+<section class="card" id="opt" aria-labelledby="hOpt" hidden><h2 id="hOpt">변환 방식</h2><div class="ways" id="oWay" role="radiogroup" aria-labelledby="hOpt"></div><p class="sub" id="gpu" hidden></p>
+<div class="opts"><label>음 세기<select id="oLoud"></select></label>
 <label id="lSkip">유난히 센 음 제외하고 계산<select id="oSkip"></select></label></div>
 <div class="chk"><label><input type="checkbox" id="oDrum" checked><span id="oDrumT">드럼도 적기</span></label><label><input type="checkbox" id="oDry" checked><span id="oDryT">리버브와 에코 줄이기</span></label></div>
-<p class="sub" id="wetT" style="margin-top:8px" hidden>울림과 메아리도 음으로 적힐 수 있습니다. 결과는 "효과 그대로"라고 표시해 따로 저장하므로, 줄인 것과 견줘 볼 수 있습니다.</p>
-<p class="sub" id="gpu"></p></section>
-<section class="card" id="jobs" aria-labelledby="hJobs" hidden><h2 id="hJobs">변환하는 중</h2><ul class="rows" id="jobsL"></ul></section>
-<section class="card" id="past" aria-labelledby="hPast" hidden><h2 id="hPast">변환한 곡</h2><p class="sub" id="oldNote" style="margin-bottom:10px" hidden>"예전 도구로 변환함"이 붙은 곡은 그 뒤에 도구가 나아졌습니다. 같은 방식으로 다시 변환하면 새 결과로 바뀝니다. 나눠 둔 소리를 다시 쓰므로 금방 끝납니다.</p><ul class="rows" id="pastL"></ul><button type="button" class="more" id="bMore" hidden></button></section>
-<details class="card"><summary>알아두기</summary>
-<p><b>음 세기</b>는 "세기 올리기" 탭과 같은 규칙입니다. 가장 센 음을 127로 올리고, 올라간 만큼 나머지 음에도 똑같이 더합니다. 대부분의 곡은 가장 센 음이 이미 127에 가까워서, 유난히 센 음을 몇 % 빼고 계산해야 실제로 커집니다. 뺀 음은 127에서 멈춥니다. 원래 세기는 따로 남아 있어 언제든 되돌릴 수 있습니다.</p>
-<p><b>정밀하게</b>와 <b>보통으로</b>는 소리를 12가지로, <b>빠르게</b>는 4가지로 나눈 뒤 음마다 어느 악기인지 정합니다. 정밀한 쪽이 가장 정확하지만 그래픽 메모리가 5.6GB 필요해서 게임을 꺼야 합니다. 보통은 더 작은 모델로 나눠서 시간이 덜 걸리고 4.5GB면 됩니다. 빠른 쪽은 2.7GB면 되어 게임을 켜 둬도 됩니다. 방식이 다르면 결과도 따로 저장됩니다.</p>
-<p>노래에 걸린 <b>리버브와 에코</b>는 메아리를 새로 친 음으로 잘못 적게 합니다. 그래서 어느 방식이든 효과를 줄인 소리를 하나 더 만들어 듣고, 원래 소리와 견줘 진짜 음만 남깁니다. 메아리까지 음으로 살리고 싶은 곡이면 옵션에서 <b>리버브와 에코 줄이기</b>를 끄세요. 끄고 변환한 결과는 이름 뒤에 "(효과 그대로)"가 붙은 폴더에 따로 저장됩니다. 코러스는 줄이지 못합니다.</p>
-<p><b>듣고 다듬기</b>에서는 원곡과 MIDI를 번갈아 들으며 틀린 음을 빼고, 변환기가 버린 음을 살리고, 잘못 적힌 악기를 바꿀 수 있습니다. 고친 것은 그 화면 아래에서 저장해야 MIDI 파일이 됩니다. 노래를 다시 변환하면 고친 것은 이어지지 않습니다.<span id="keepT" hidden> 저장할 때 고친 내용이 <b>고친 내용</b> 폴더에도 모이고, 나중에 변환기가 진짜 음을 더 잘 고르게 가르치는 데 씁니다. 이 컴퓨터 밖으로 나가지는 않습니다.</span></p>
-<p>"듣고 다듬기"와 "악보 만들기"에서 재생하면 <b>실제 악기</b>를 녹음한 소리로 들립니다. 게임에서 나는 소리와는 다릅니다. 보컬, 전자 건반, 마르니언 신시사이저는 맞는 녹음이 없어 전자음으로 들립니다. "실제 악기 소리로"를 끄면 모두 전자음으로 들리고, 저장되는 파일은 어느 쪽이든 같습니다.</p>
-<p>결과는 results 폴더에 노래 이름으로 저장됩니다. MIDI는 모든 음을 한 트랙에 모은 것, 악기별로 나눈 것(_악기별), 검은사막 합주에 맞춰 5종으로 묶은 것(_합주5)의 세 가지입니다. <b>악보로 만들기</b>를 누르면 _합주5를 "악보 만들기" 탭으로 바로 보냅니다. 같은 노래를 같은 방식으로 다시 변환하면 새 결과로 바뀝니다.</p>
-<p>다른 곳에 있던 노래를 넣으면 자료 폴더에 복사해 두고 변환합니다. 이 화면을 닫아도 하던 변환은 끝까지 하고, 할 일이 없으면 몇 분 뒤 프로그램이 저절로 꺼집니다. 노래는 인터넷으로 나가지 않습니다.</p>
-<p>정밀하게와 보통으로, 그리고 드럼 적기(MuScriptor를 받았을 때)는 비상업용 모델을 씁니다. 결과를 돈 버는 일에는 쓰지 마세요.</p></details>
+<p class="sub" id="wetT" style="margin-top:8px" hidden>울림과 메아리도 음으로 적힐 수 있습니다. 결과는 "효과 그대로"라고 표시해 따로 저장하므로, 줄인 것과 견줘 볼 수 있습니다.</p></section>
+<section class="card" id="past" aria-labelledby="hPast"><div class="top"><h2 id="hPast">변환한 곡 <span class="sub" id="pastT"></span></h2><input type="search" id="pFind" placeholder="곡 이름으로 찾기" aria-label="변환한 곡 찾기" hidden></div><p class="sub" id="oldNote" hidden>"예전 도구로 변환함"이 붙은 곡은 그 뒤에 도구가 나아졌습니다. "더 보기"의 "다시 변환하기"를 누르면 새 결과로 바꿀 수 있습니다. 나눠 둔 소리를 다시 쓰므로 금방 끝납니다.</p><ul class="rows" id="pastL"><li><span class="sub">읽는 중입니다</span></li></ul><button type="button" class="more" id="bMore" hidden></button></section>
+<details class="card help"><summary>알아두기</summary><dl>
+<dt>변환 방식</dt><dd><b>정밀하게</b>와 <b>보통으로</b>는 소리를 12가지로, <b>빠르게</b>는 4가지로 나눈 뒤 음마다 어느 악기인지 정합니다. 정밀한 쪽이 가장 정확하지만 그래픽 메모리가 5.6GB 필요해서 게임을 꺼야 합니다. 보통은 더 작은 모델로 나눠서 시간이 덜 걸리고 4.5GB면 됩니다. 빠른 쪽은 2.7GB면 되어 게임을 켜 둬도 됩니다. 방식이 다르면 결과도 따로 저장됩니다.</dd>
+<dt>음 세기</dt><dd>"세기 올리기" 탭과 같은 규칙입니다. 가장 센 음을 127로 올리고, 올라간 만큼 나머지 음에도 똑같이 더합니다. 대부분의 곡은 가장 센 음이 이미 127에 가까워서, 유난히 센 음을 몇 % 빼고 계산해야 실제로 커집니다. 뺀 음은 127에서 멈춥니다. 원래 세기는 따로 남아 있어 언제든 되돌릴 수 있습니다.</dd>
+<dt>리버브와 에코</dt><dd>메아리를 새로 친 음으로 잘못 적게 합니다. 그래서 어느 방식이든 효과를 줄인 소리를 하나 더 만들어 듣고, 원래 소리와 견줘 진짜 음만 남깁니다. 메아리까지 음으로 살리고 싶은 곡이면 <b>리버브와 에코 줄이기</b>를 끄세요. 끄고 변환한 결과는 이름 뒤에 "(효과 그대로)"가 붙은 폴더에 따로 저장됩니다. 코러스는 줄이지 못합니다.</dd>
+<dt>듣고 다듬기</dt><dd>원곡과 MIDI를 번갈아 들으며 틀린 음을 빼고, 변환기가 버린 음을 살리고, 잘못 적힌 악기를 바꿀 수 있습니다. 고친 것은 그 화면에서 저장해야 MIDI 파일이 됩니다. 노래를 다시 변환하면 고친 것은 이어지지 않습니다.<span id="keepT" hidden> 저장할 때 고친 내용이 <b>고친 내용</b> 폴더에도 모이고, 나중에 변환기가 진짜 음을 더 잘 고르게 가르치는 데 씁니다. 이 컴퓨터 밖으로 나가지는 않습니다.</span></dd>
+<dt>들리는 소리</dt><dd>"듣고 다듬기"와 "악보 만들기"에서 재생하면 <b>실제 악기</b>를 녹음한 소리로 들립니다. 게임에서 나는 소리와는 다릅니다. 보컬, 전자 건반, 마르니언 신시사이저는 맞는 녹음이 없어 전자음으로 들립니다. "실제 악기 소리로"를 끄면 모두 전자음으로 들리고, 저장되는 파일은 어느 쪽이든 같습니다.</dd>
+<dt>저장되는 파일</dt><dd>결과는 results 폴더에 노래 이름으로 저장됩니다. MIDI는 모든 음을 한 트랙에 모은 것, 악기별로 나눈 것(_악기별), 검은사막 합주에 맞춰 5종으로 묶은 것(_합주5)의 세 가지입니다. <b>악보로 만들기</b>를 누르면 _합주5를 "악보 만들기" 탭으로 바로 보냅니다. 같은 노래를 같은 방식으로 다시 변환하면 새 결과로 바뀝니다.</dd>
+<dt>화면을 닫으면</dt><dd>하던 변환은 끝까지 하고, 할 일이 없으면 몇 분 뒤 프로그램이 저절로 꺼집니다. 다른 곳에 있던 노래를 넣으면 자료 폴더에 복사해 두고 변환합니다. 노래는 인터넷으로 나가지 않습니다.</dd>
+<dt>돈 버는 일에는</dt><dd>쓰지 마세요. 정밀하게와 보통으로, 그리고 드럼 적기(MuScriptor를 받았을 때)는 비상업용 모델을 씁니다.</dd></dl></details>
 </div>
 
 <div id="p-make" role="tabpanel" aria-labelledby="t-make" hidden>
-<section class="card"><h2>작성자 표시</h2><div class="opts tight">
+<div id="mDrop" class="drop"><div class="say"><div class="big">MIDI 파일을 여기에 끌어다 놓으세요</div><p class="sub brief">.mid, .midi 여러 개도 한 번에 넣을 수 있습니다. "노래 변환"에서 변환한 곡은 그 곡의 "악보로 만들기"를 누르면 바로 들어옵니다.</p></div><button type="button" class="pri" id="mOpen">MIDI 파일 고르기</button></div>
+<input type="file" id="fMid" accept=".mid,.midi,.kar,.rmi" multiple hidden><input type="file" id="fWho" hidden><input type="file" id="fFix" multiple hidden>
+<details class="card" id="nBox"><summary>작성자 표시<span class="sub" id="nSum"></span></summary><div class="opts tight" style="margin-top:12px">
 <label>작곡자 이름 (바꿀 수 없음)<input type="text" id="nA" value="매향AI" disabled></label>
 <label>편곡자 이름<input type="text" id="nB" maxlength="30" placeholder="비우면 작곡자와 같음" autocomplete="off"></label></div>
 <div class="chk"><label><input type="checkbox" id="nId" disabled><span id="nIdT"></span></label></div>
-<div class="btns" style="margin-top:12px"><button type="button" id="sOwn">내 악보에서 계정 번호 가져오기</button><button type="button" id="sFix">작성자가 MIDI인 악보 고치기</button></div></section>
-<div id="mDrop" class="drop"><div class="big">MIDI 파일을 여기에 끌어다 놓으세요</div><p class="sub">.mid, .midi 여러 개도 한 번에 넣을 수 있습니다. "노래 변환"에서 변환한 곡은 그 곡의 "악보로 만들기"를 누르면 바로 들어옵니다.</p><button type="button" class="pri" id="mOpen">MIDI 파일 고르기</button></div>
-<input type="file" id="fMid" accept=".mid,.midi,.kar,.rmi" multiple hidden><input type="file" id="fWho" hidden><input type="file" id="fFix" multiple hidden>
+<div class="btns" style="margin-top:12px"><button type="button" id="sOwn">내 악보에서 계정 번호 가져오기</button><button type="button" id="sFix">작성자가 MIDI인 악보 고치기</button></div></details>
 <div id="mSongs" class="picks" hidden></div>
 <div id="mMain" hidden>
 <div id="mWarns" class="warns" hidden></div>
-<section class="card"><h2>곡 설정</h2><div class="opts tight">
+<section class="card" aria-label="곡과 미리보기"><div class="opts tight">
 <label class="wide">곡 이름 (게임 목록에 보이는 이름)<input type="text" id="mName" maxlength="60"></label>
 <label>편성<select id="mMode"><option value="band">합주: 악기별로 나누기</option><option value="solo">1인 연주: 한 악기로 합치기</option></select></label>
-<label id="mSoloL">1인 연주 악기<select id="mSolo"></select></label>
+<label id="mSoloL">1인 연주 악기<select id="mSolo"></select></label></div>
+<canvas id="mRoll" tabindex="0" role="img" aria-label="음표 미리보기. 누르면 그 위치부터 재생합니다"></canvas>
+<div class="play"><button type="button" id="mPlay" aria-label="재생" title="재생 (스페이스 키)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button><span class="num" id="mTime">0:00 / 0:00</span><label><input type="checkbox" id="mReal" checked>실제 악기 소리로</label><span class="sub" id="mNote">음 높이와 박자 확인용 소리입니다. 게임에서 나는 소리와는 다릅니다.</span></div></section>
+<section class="card"><h2>파트별 악기</h2><div class="tw"><table class="parts"><thead><tr><th>사용</th><th>MIDI 파트</th><th>음</th><th>게임 악기</th><th>주법</th><th>옥타브</th><th>음량</th><th>이것만 듣기</th></tr></thead><tbody id="mParts"></tbody></table></div></section>
+<section class="card"><h2>세부 설정 <span class="sub">안 건드려도 됩니다</span></h2><div class="opts tight">
 <label>BPM<input type="number" id="mBpm" min="20" max="400" step="0.1"></label>
 <label>박자<select id="mBeat"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option></select></label>
 <label>전체 조옮김 (반음)<input type="number" id="mTr" min="-24" max="24" step="1"></label>
 <label>음 세기<select id="mVel"><option value="orig">원본 그대로</option><option value="even">고르게 (여린 음 키우기)</option><option value="flat">모두 100</option></select></label>
 <label>박자선에 맞추기<select id="mGrid"><option value="0">안 함 (원본 느낌)</option><option value="64">64분음표</option><option value="32">32분음표</option><option value="16">16분음표</option></select></label>
 </div><div class="chk"><label><input type="checkbox" id="mPed">페달로 이어진 소리 반영</label><label><input type="checkbox" id="mTrim">앞쪽 빈 마디 제거</label><label><input type="checkbox" id="mBeg">초보자용 악기만 사용</label></div></section>
-<section class="card"><h2>미리보기</h2><canvas id="mRoll" tabindex="0" role="img" aria-label="음표 미리보기. 누르면 그 위치부터 재생합니다"></canvas>
-<div class="play"><button type="button" id="mPlay">재생</button><span class="num" id="mTime">0:00 / 0:00</span><label><input type="checkbox" id="mReal" checked>실제 악기 소리로</label><span class="sub" id="mNote">음 높이와 박자 확인용 소리입니다. 게임에서 나는 소리와는 다릅니다.</span></div></section>
-<section class="card"><h2>파트별 악기</h2><div class="tw"><table class="parts"><thead><tr><th>사용</th><th>MIDI 파트</th><th>음</th><th>게임 악기</th><th>주법</th><th>옥타브</th><th>음량</th></tr></thead><tbody id="mParts"></tbody></table></div></section>
 </div>
 <details class="card"><summary>처음 쓰는 방법과 주의할 점</summary><ol>
 <li>편곡자에 표시할 이름을 적습니다. 닉네임도 됩니다. 작곡자는 "매향AI"로 들어가고 바꿀 수 없습니다. 내 계정 번호까지 넣으려면 게임에서 직접 저장한 본인 악보를 골라 가져옵니다.</li>
@@ -130,38 +146,42 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 </div>
 
 <div id="p-info" role="tabpanel" aria-labelledby="t-info" hidden>
-<div id="eDrop" class="drop"><div class="big">바꿀 악보를 여기에 끌어다 놓으세요</div><p class="sub">문서\Black Desert\Music 폴더에 있는 악보 파일입니다. 여러 개를 한 번에 넣을 수 있습니다</p><div class="btns"><button type="button" class="pri" id="eOpen">악보 고르기</button><button type="button" id="eMine">Music 폴더의 내 악보 모두 불러오기</button></div></div>
+<div id="eDrop" class="drop"><div class="say"><div class="big">바꿀 악보를 여기에 끌어다 놓으세요</div><p class="sub brief">문서\Black Desert\Music 폴더에 있는 악보 파일입니다. 여러 개를 한 번에 넣을 수 있습니다</p></div><div class="btns"><button type="button" class="pri" id="eOpen">악보 고르기</button><button type="button" id="eMine">Music 폴더의 내 악보 모두 불러오기</button></div></div>
 <input type="file" id="fEdit" multiple hidden><input type="file" id="fAcct" hidden>
-<section class="card" id="eAll" hidden><h2>한꺼번에 바꾸기</h2><div class="opts tight">
+<section class="card" id="eAll" hidden><h2 id="eAllT">한꺼번에 바꾸기</h2><div class="bulk"><div class="opts tight">
 <label>편곡자<input type="text" id="eB" maxlength="30" autocomplete="off"></label></div>
-<div class="btns" style="margin-top:12px"><button type="button" id="eSet">적은 이름으로 모두 바꾸기</button><button type="button" id="eOn">모두 수정 가능하게</button><button type="button" id="eOff">모두 수정 못 하게</button></div></section>
-<section class="card" id="eList" hidden><div class="top"><h2>악보 정보</h2><div class="btns"><button type="button" id="eRare">드문 특수문자 빼기</button><button type="button" id="eStrict">특수문자 모두 빼기</button><button type="button" id="eAcct">내 계정 등록</button><button type="button" id="eClear">목록 비우기</button></div></div>
-<div class="tw"><table class="infos"><thead><tr><th style="width:38%">곡 이름</th><th style="width:20%">작곡자 (바꿀 수 없음)</th><th style="width:16%">편곡자</th><th class="c">다른 사람이<br>수정 가능</th><th class="c">내 계정<br>번호 넣기</th><th></th></tr></thead><tbody id="etb"></tbody></table></div></section>
+<div class="btns"><button type="button" id="eSet">적은 이름으로 모두 바꾸기</button><button type="button" id="eOn">모두 수정 가능하게</button><button type="button" id="eOff">모두 수정 못 하게</button></div></div></section>
+<section class="card" id="eList" hidden><div class="top"><h2>악보 정보 <span class="sub" id="eCount"></span></h2><div class="btns"><button type="button" id="eRare">드문 특수문자 빼기</button><button type="button" id="eStrict">특수문자 모두 빼기</button><button type="button" id="eAcct">내 계정 등록</button><button type="button" id="eClear">목록 비우기</button></div></div>
+<div class="btns" id="eSift" style="margin-bottom:8px" hidden><input type="search" id="eFind" placeholder="곡이나 작곡자 이름으로 찾기" aria-label="악보 찾기"><label><input type="checkbox" id="eOnly">바꾼 곡만 보기</label></div>
+<div class="tw long"><table class="infos"><thead><tr><th style="width:38%">곡 이름</th><th style="width:20%">작곡자 (바꿀 수 없음)</th><th style="width:16%">편곡자</th><th class="c">다른 사람이<br>수정 가능</th><th class="c">내 계정<br>번호 넣기</th><th></th></tr></thead><tbody id="etb"></tbody></table></div><p class="sub" id="eNone" hidden>찾는 악보가 없습니다</p></section>
 <details class="card"><summary>알아두기</summary>
 <p>곡 이름, 편곡자, 수정 가능 표시, 계정 번호만 바꿉니다. 작곡자는 바꿀 수 없습니다. 음표, 음량, 효과는 건드리지 않습니다.</p>
 <p>"원본 바꾸기"는 Music 폴더에 있는 그 악보를 고칩니다. 마지막으로 바꾼 것은 "되돌리기"로 되돌릴 수 있습니다. "새 파일로 저장"은 원본을 그대로 두고 따로 저장합니다. 게임의 음악 앨범을 다시 열면 바뀐 내용이 보입니다.</p>
 <p>어떤 글자를 게임이 받아 주지 않는지는 게임에서 올려 봐야 알 수 있습니다. 참고로 게임에서 받은 다른 사람들의 악보 95곡은 이랬습니다. 여기서 벗어나면 이름 아래에 알려 줍니다.</p>
 <ul><li>곡 이름: 특수문자는 - ( ) [ ] ! , . # _ ' 만 있음</li><li>작곡자: 한글, 영문, 숫자만 있음. 빈칸과 특수문자 없음</li><li>계정 번호: 모두 들어 있음. 여기서 만든 악보에는 따로 켜지 않으면 없으니, 글자를 고쳐도 올라가지 않으면 넣어 보세요</li></ul>
-<p>"드문 특수문자 빼기"는 곡 이름의 - ( ) [ ] ! , . # _ ' 를 남기고, "특수문자 모두 빼기"는 이것까지 뺍니다. 편곡자에서는 둘 다 빈칸과 특수문자를 모두 뺍니다.</p>
+<p>"드문 특수문자 빼기"는 곡 이름의 - ( ) [ ] ! , . # _ ' 를 남기고, "특수문자 모두 빼기"는 이것까지 뺍니다. 편곡자에서는 둘 다 빈칸과 특수문자를 모두 뺍니다. 찾기로 곡을 추려 두었으면 보이는 곡만 바꿉니다.</p>
 <p>다른 사람 계정으로 만든 악보는 곡 이름만 바꿀 수 있습니다.</p></details>
 </div>
 
 <div id="p-loud" role="tabpanel" aria-labelledby="t-loud" hidden>
-<div id="vDrop" class="drop"><div class="big">세기를 올릴 악보를 여기에 끌어다 놓으세요</div><p class="sub">이미 만든 검은사막 악보의 가장 센 음을 127로 올리고, 올라간 만큼 나머지 음에도 똑같이 더합니다. 여러 개도 됩니다.</p><button type="button" class="pri" id="vOpen">악보 고르기</button></div>
+<div id="vDrop" class="drop"><div class="say"><div class="big">세기를 올릴 악보를 여기에 끌어다 놓으세요</div><p class="sub brief">이미 만든 검은사막 악보의 가장 센 음을 127로 올리고, 올라간 만큼 나머지 음에도 똑같이 더합니다. 원하는 악기만 올릴 수도 있습니다. 여러 개도 됩니다.</p></div><button type="button" class="pri" id="vOpen">악보 고르기</button></div>
 <input type="file" id="fLoud" multiple hidden>
-<section class="card" id="vSet" hidden><h2>옵션 (안 건드려도 됩니다)</h2><div class="opts">
+<section class="card" id="vSet" hidden><h2>옵션 <span class="sub">안 건드려도 됩니다</span></h2>
+<p class="sub" id="vOnlyT" style="margin-bottom:4px">세기를 올릴 악기 (여러 개 고를 수 있습니다)</p><div class="picks" id="vOnly" role="group" aria-labelledby="vOnlyT"></div><div class="opts">
 <label>유난히 센 음 제외하고 계산<select id="vSkip"></select></label>
 <label>최대 세기를 찾을 악기<select id="vBase"><option value="">전체 악기</option></select></label></div>
-<div class="chk"><label><input type="checkbox" id="vAll">모든 음을 127(최대)로 똑같이</label><label><input type="checkbox" id="vVol">악기 음량도 모두 100으로</label></div></section>
+<div class="chk"><label><input type="checkbox" id="vAll">모든 음을 127(최대)로 똑같이</label><label><input type="checkbox" id="vVol">악기 음량도 100으로</label></div></section>
 <div id="vList"></div>
 <details class="card"><summary>알아두기</summary><p>원본 악보는 바꾸지 않고, 이름 뒤에 "_세기127"(모든 음을 127로 했으면 "_모두127")을 붙인 새 파일로 저장합니다. 세기와 (선택했을 때) 악기 음량 외에는 음, 박자, 주법, 작성자 정보를 그대로 둡니다.</p>
+<p><b>세기를 올릴 악기</b>에서 악기를 누르면 그 악기의 음만 올리고 나머지 악기는 그대로 둡니다. 가장 센 음도 고른 악기에서만 찾고, 음량도 고른 악기만 바꿉니다. 다시 누르면 빠지고, "전체 악기"를 누르면 처음으로 돌아갑니다. 악보를 여러 개 넣었으면 모두에 똑같이 적용되고, 고른 악기가 없는 악보는 저장하지 않습니다.</p>
 <p>가장 센 음이 이미 127이면 더할 값이 0입니다. 이때 "유난히 센 음 제외"를 쓰면 나머지를 더 키울 수 있고, 127을 넘는 음은 127에서 멈춥니다. 비율이 높을수록 전체가 더 커지는 대신 센 음끼리의 세기 차이가 사라집니다.</p>
-<p>"모든 음을 127(최대)로 똑같이"를 켜면 원래 세기와 상관없이 전부 127이 됩니다. 강약이 모두 없어지고, 위의 비율과 악기 선택은 쓰지 않습니다.</p>
+<p>"모든 음을 127(최대)로 똑같이"를 켜면 원래 세기와 상관없이 전부 127이 됩니다. 강약이 모두 없어지고, 비율과 "최대 세기를 찾을 악기"는 쓰지 않습니다.</p>
 <p>악보는 인터넷으로 전송되지 않습니다. 펄어비스와 무관한 비공식 도구이며, 파일 형식 정보는 BDO Music Composer(CocoaMist, MIT License)를 참고했습니다.</p></details>
 </div>
-</div><footer><div class="wrap"><div id="msg" role="status" aria-live="polite"></div>
+</div><div id="cover" aria-hidden="true" hidden><div><div class="big">여기에 놓으세요</div><p class="sub">노래, MIDI, 검은사막 악보를 알아보고 알맞은 탭에 넣습니다</p></div></div>
+<footer><div class="wrap"><div id="msg" role="status" aria-live="polite"></div>
 <span class="btns" id="g-song"><button type="button" class="pri" id="bGo" disabled>변환 시작</button></span>
-<span class="btns" id="g-make" hidden><button type="button" id="mForce" hidden>이름 없이 저장</button><button type="button" id="mAll" hidden>모두 저장</button><button type="button" class="pri" id="mSave" disabled>악보 저장</button></span>
+<span class="btns" id="g-make" hidden><button type="button" id="mPlay2" title="재생 (스페이스 키)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg><span class="num"></span></button><button type="button" id="mForce" hidden>이름 없이 저장</button><button type="button" id="mAll" hidden>모두 저장</button><button type="button" class="pri" id="mSave" disabled>악보 저장</button></span>
 <span class="btns" id="g-info" hidden><button type="button" id="eUndo" hidden>되돌리기</button><button type="button" id="eNew" disabled>새 파일로 저장</button><button type="button" class="pri" id="eRep" disabled>원본 바꾸기</button></span>
 <span class="btns" id="g-loud" hidden><button type="button" class="pri" id="vSave" disabled>저장</button></span></div></footer>
 <script src="midi.js"></script>
@@ -182,6 +202,7 @@ async function api(path, body) {
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.bad || '요청이 실패했습니다'); return d;
 }
 /* 버튼 하나의 일. 도는 동안 버튼을 잠그고, 잘못되면 까닭을 아래에 적는다 */
+const text = (e, t) => { if (e.textContent !== t) e.textContent = t; };      // 바뀌었을 때만 손댄다. 펼쳐 놓고 고르는 중에 흔들리지 않게
 const act = f => async e => { const b = e && e.currentTarget; if (b) b.disabled = true; try { await f(); } catch (x) { say(x.message, 'bad'); } finally { if (b) b.disabled = false; } };
 
 /* ---------- 음 세기 고르기: 옵션, 변환한 곡이 함께 쓴다 ---------- */
@@ -199,14 +220,16 @@ function effect(vel, l) {
 let S = { tray: [], jobs: [], rev: -1 };      // 서버가 보내 준 지금 모습
 
 /* ---------- 옵션 ---------- */
-const KIND = { big: ['정밀하게', 5.6], small: ['보통으로', 4.5], fast: ['빠르게', 2.7] };      // 방식의 이름과 필요한 그래픽 메모리(GB)
-const SPAN = { big: '정밀하게 (4분 노래에 20분쯤)', small: '보통으로 (4분 노래에 13분쯤)', fast: '빠르게 (4분 노래에 3분쯤)' }, has = k => !S.have || S.have[k] !== false;      // has: 그 방식의 모델을 받아 두었는가
+const KIND = { big: ['정밀하게', 5.6, '정밀', '가장 정확합니다. 게임은 꺼야 합니다'], small: ['보통으로', 4.5, '보통', '정밀하게보다 시간이 덜 걸립니다'], fast: ['빠르게', 2.7, '빠른', '가장 빨리 끝납니다. 게임을 켜 둬도 됩니다'] };      // 방식의 이름, 필요한 그래픽 메모리(GB), 짧은 이름, 설명
+const has = k => !S.have || S.have[k] !== false;      // has: 그 방식의 모델을 받아 두었는가
 const kindOf = x => x.kind || (x.fast ? 'fast' : 'big'), can = k => has(k) && (k !== 'small' || (S.kinds || []).includes(k));      // 보통 방식이 생기기 전에 켠 서버는 kind를 모른다. 그때는 고르지 못하게 한다
 const O = { way: 'big', loud: 'keep', skip: 10, drums: true, dry: true }; try { Object.assign(O, JSON.parse(localStorage.getItem('song-to-midi')) || {}); } catch { /* 저장을 못 쓰는 브라우저 */ } if (!KIND[O.way]) O.way = 'big';
 const way = () => (can(O.way) ? O.way : ['big', 'small', 'fast'].find(can) || 'big'), lacking = () => !has('ear') || !['big', 'small', 'fast'].some(has);
-fillWays($('oLoud')); fillSkips($('oSkip')); $('oWay').value = O.way; $('oLoud').value = O.loud; $('oSkip').value = O.skip; $('oDrum').checked = O.drums; $('oDry').checked = O.dry;
+/* 방식을 고르는 칸. 걸리는 시간과 필요한 그래픽 메모리를 보고 고른다 */
+const CARD = {}; for (const k of Object.keys(KIND)) { const [why, time, room] = ['sub', 'time', 'sub'].map(className => el('span', { className })), pick = el('input', { type: 'radio', name: 'way', value: k }); CARD[k] = { pick, why, time, room }; $('oWay').append(el('label', { className: 'way' }, pick, el('b', { textContent: KIND[k][0] }), why, time, room)); }
+fillWays($('oLoud')); fillSkips($('oSkip')); $('oLoud').value = O.loud; $('oSkip').value = O.skip; $('oDrum').checked = O.drums; $('oDry').checked = O.dry;
 const wettable = () => !S.have || !!S.wet, wet = () => !O.dry && wettable();      // wet: 리버브와 에코를 줄이지 않는다. 이 옵션이 생기기 전에 켠 서버는 모르므로 고르지 못하게 한다
-function options() { Object.assign(O, { way: $('oWay').value, loud: $('oLoud').value, skip: +$('oSkip').value, drums: $('oDrum').checked, ...(!$('oDry').disabled && { dry: $('oDry').checked }) }); $('lSkip').hidden = O.loud !== 'top'; try { localStorage.setItem('song-to-midi', JSON.stringify(O)); } catch { /* 저장을 못 쓰는 브라우저 */ } paint(); }
+function options() { Object.assign(O, { way: $('oWay').querySelector(':checked')?.value || O.way, loud: $('oLoud').value, skip: +$('oSkip').value, drums: $('oDrum').checked, ...(!$('oDry').disabled && { dry: $('oDry').checked }) }); $('lSkip').hidden = O.loud !== 'top'; try { localStorage.setItem('song-to-midi', JSON.stringify(O)); } catch { /* 저장을 못 쓰는 브라우저 */ } paint(); }
 for (const i of ['oWay', 'oLoud', 'oSkip', 'oDrum', 'oDry']) $(i).onchange = options;
 
 /* ---------- 노래 넣기 ---------- */
@@ -216,11 +239,22 @@ async function add(files) {
   bad.length ? say(bad.join(' / '), 'bad') : say(`${n}곡을 넣었습니다. 옵션을 확인하고 시작하세요`);
 }
 $('bOpen').onclick = () => $('fIn').click(); $('fIn').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) add(f); };
-async function shelf(open) {
-  $('shelf').hidden = !open; $('bShelf').setAttribute('aria-expanded', open); if (!open) return;
-  $('shelfL').replaceChildren(el('li', {}, el('span', { className: 'sub', textContent: '읽는 중입니다' }))); const l = await api('shelf'), done = new Set(R.map(r => r.name));
-  $('shelfL').replaceChildren(...(l.length ? l.map(s => el('li', {}, el('div', {}, el('b', { textContent: s.name }), done.has(s.name) ? el('span', { className: 'tag', textContent: '변환함' }) : null, el('div', { className: 'sub', textContent: s.length ? clock(s.length) : '소리가 없는 파일' })), s.length ? btn('넣기', act(async () => { await api('put', { files: [s.file] }); say(`${s.name}을(를) 넣었습니다`); }), { ariaLabel: s.name + ' 넣기' }) : null)) : [el('li', {}, el('span', { className: 'sub', textContent: '자료 폴더에 노래가 없습니다' }))]));
+/* 자료 폴더의 노래. 아직 변환하지 않은 것을 먼저 보여 준다 */
+let stockL = null;      // 자료 폴더에서 읽은 목록. 읽는 중이면 null
+const flat = s => s.normalize('NFC').toLowerCase().replace(/\s+/g, ''), taken = f => S.tray.some(t => t.file === f) || S.jobs.some(j => j.file === f && j.state !== 'stop');      // flat: 찾을 때 띄어쓰기와 대소문자를 가리지 않게, taken: 이미 넣었거나 변환하는 중인가
+async function shelf(open) { $('shelf').hidden = !open; $('bShelf').setAttribute('aria-expanded', open); if (!open) return; stockL = null; $('sFind').value = ''; stock(); stockL = await api('shelf'); stock(); }
+function stock() {
+  if ($('shelf').hidden) return; const made = new Map(); for (const r of R) made.set(r.name, (made.get(r.name) || new Set()).add(KIND[kindOf(r)][2]));
+  const l = (stockL || []).map(s => ({ ...s, made: [...(made.get(s.name) || [])] })), q = flat($('sFind').value), show = l.filter(s => flat(s.name).includes(q)).sort((a, b) => !!a.made.length - !!b.made.length), news = l.filter(s => s.length && !s.made.length && !taken(s.file));
+  $('sFind').hidden = l.length <= 8; $('bNew').hidden = news.length < 2; text($('bNew'), `변환 안 한 ${news.length}곡 모두 넣기`); $('bNew').onclick = act(async () => { await api('put', { files: news.map(s => s.file) }); say(`${news.length}곡을 넣었습니다. 방식을 확인하고 시작하세요`); });
+  if (show.length) keyed($('shelfL'), show, s => s.file, shelfRow); else $('shelfL').replaceChildren(el('li', {}, el('span', { className: 'sub', textContent: !stockL ? '읽는 중입니다' : l.length ? '찾는 노래가 없습니다' : '자료 폴더에 노래가 없습니다' })));
 }
+function shelfRow(s) {
+  const tag = el('span', { className: 'tag' }), put = btn('', async () => { put.disabled = true; try { await api('put', { files: [s.file] }); say(`${s.name}을(를) 넣었습니다`); } catch (x) { put.disabled = false; say(x.message, 'bad'); } });
+  const e = el('li', {}, el('div', {}, el('b', { textContent: s.name }), tag, el('div', { className: 'sub', textContent: s.length ? clock(s.length) : '소리가 없는 파일' })), s.length ? put : null);
+  e.draw = s => { const on = taken(s.file); tag.hidden = !s.made.length; text(tag, `변환함: ${s.made.join(', ')}`); put.disabled = on; text(put, on ? '넣음' : '넣기'); put.setAttribute('aria-label', `${s.name} ${on ? '넣음' : '넣기'}`); }; e.draw(s); return e;
+}
+$('sFind').oninput = stock;
 $('bShelf').onclick = act(() => shelf($('shelf').hidden)); $('bShelfX').onclick = () => { shelf(false); $('bShelf').focus(); };
 $('bDir').onclick = act(() => api('open', {}));
 $('bGo').onclick = act(async () => { const n = S.tray.length; await api('start', { kind: way(), fast: way() === 'fast', drums: O.drums && has('drums'), wet: wet(), loud: { way: O.loud, skip: O.loud === 'top' ? O.skip : 0 } }); say(`${n}곡 변환을 시작했습니다. 이 화면을 닫아도 끝까지 합니다`); shelf(false); });
@@ -238,60 +272,78 @@ function progress(j, t) {
 let gpu = null, ended = '', lag = 0, R = [], fresh = new Set(), known = null;
 /* 목록을 그 자리에서 고친다. 누르려던 버튼이 다시 그려지며 사라지지 않게 */
 function keyed(ul, items, key, make) { const old = new Map([...ul.children].map(e => [e.dataset.key, e])); ul.replaceChildren(...items.map(x => { const k = String(key(x)); let e = old.get(k); if (!e) { e = make(x); e.dataset.key = k; } e.draw && e.draw(x); return e; })); }
-function trayRow(t) { const sub = el('div', { className: 'sub' }), e = el('li', {}, el('div', {}, el('b', { textContent: t.name }), sub), btn('빼기', act(() => api('take', { file: t.file })), { ariaLabel: t.name + ' 빼기' })); e.draw = t => { sub.textContent = `${clock(t.length)} 노래, 변환에 ${roughly(whole(t.length, way(), O.drums))}`; }; return e; }
+function trayRow(t) { const sub = el('div', { className: 'sub' }), e = el('li', {}, el('div', {}, el('b', { textContent: t.name }), sub), btn('빼기', act(() => api('take', { file: t.file })), { ariaLabel: t.name + ' 빼기' })); e.draw = t => { sub.textContent = `${clock(t.length)} 노래, 변환에 ${roughly(whole(t.length, way(), O.drums))}`; }; e.draw(t); return e; }
 function jobRow(j) {
   const sub = el('div', { className: 'sub' }), bar = el('i'), meter = el('div', { className: 'meter' }, bar), box = el('div', { className: 'btns' }), e = el('li', {}, el('div', {}, el('b', { textContent: j.name }), sub), box, meter); let state = null;
   meter.setAttribute('role', 'progressbar'); meter.setAttribute('aria-label', j.name + ' 진행'); meter.setAttribute('aria-valuemin', 0); meter.setAttribute('aria-valuemax', 100);
   e.draw = j => { const name = KIND[kindOf(j)][0] + (j.wet ? ', 효과 그대로' : '');
     if (state !== j.state) { state = j.state; const go = (t, path, more) => btn(t, act(() => api(path, { id: j.id, ...more }))); meter.hidden = state !== 'run'; sub.classList.toggle('w', state === 'stop'); box.replaceChildren(...(state === 'stop' ? [go('다시 하기', 'again', {}), j.short && j.mid ? go('보통으로 하기', 'again', { kind: 'small' }) : null, j.short && j.quick ? go('빠르게 하기', 'again', { kind: 'fast', fast: true }) : null, go('빼기', 'cancel', {})].filter(Boolean) : [go(state === 'run' ? '멈추기' : '빼기', 'cancel', {})])); }
-    if (state === 'run') { const [f, left, text] = progress(j, Date.now() / 1000 + lag); bar.style.width = `${100 * f}%`; meter.setAttribute('aria-valuenow', Math.round(100 * f)); sub.textContent = `${name}, ${text}, ${roughly(left)} 남음`; } else sub.textContent = state === 'stop' ? j.text : state === 'cancel' ? '멈추는 중입니다' : `${name}, 차례를 기다립니다`; };
+    if (state === 'run') { const [f, left, text] = progress(j, Date.now() / 1000 + lag); bar.style.width = `${100 * f}%`; meter.setAttribute('aria-valuenow', Math.round(100 * f)); sub.textContent = `${name}, ${text}, ${roughly(left)} 남음`; } else sub.textContent = state === 'stop' ? j.text : state === 'cancel' ? '멈추는 중입니다' : `${name}, 차례를 기다립니다 (${roughly(whole(j.length, kindOf(j), j.drums))} 걸림)`; };
   return e;
 }
-/* 바뀌었을 때만 손댄다. 펼쳐 놓고 고르는 중에 목록이 흔들리지 않게 */
 function ways() {
-  const text = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  for (const o of $('oWay').options) { const k = o.value; if (o.disabled === can(k)) o.disabled = !can(k); text(o, !has(k) ? `${KIND[k][0]} (모델을 받지 않았습니다)` : can(k) ? SPAN[k] : `${KIND[k][0]} (이 화면을 닫고 3분 뒤 다시 켜면 고를 수 있습니다)`); }
-  if ($('oWay').value !== way()) $('oWay').value = way(); $('oDrum').disabled = !has('drums'); text($('oDrumT'), has('drums') ? '드럼도 적기' : '드럼도 적기 (모델을 받지 않았습니다)');
+  const free = gpu && gpu.free !== undefined && !S.jobs.some(j => j.state === 'run') ? gpu.free : null, n = S.tray.length;      // free: 비어 있는 그래픽 메모리. 변환하는 동안에는 변환기가 쓰고 있으니 견주지 않는다
+  for (const [k, c] of Object.entries(CARD)) {
+    const on = can(k), need = KIND[k][1], short = free !== null && free < need; c.pick.disabled = !on; c.pick.checked = k === way(); c.room.classList.toggle('w', short);
+    text(c.why, !has(k) ? '모델을 받지 않았습니다' : on ? KIND[k][3] : '이 화면을 닫고 3분 뒤 다시 켜면 고를 수 있습니다'); text(c.time, `${n > 1 ? `${n}곡에 ` : ''}${roughly(S.tray.reduce((a, t) => a + whole(t.length, k, O.drums), 0))}`);
+    text(c.room, `그래픽 메모리 ${need}GB 필요${free === null ? '' : short ? `, 지금은 ${free}GB뿐` : ', 지금 됩니다'}`);
+  }
+  $('oDrum').disabled = !has('drums'); text($('oDrumT'), has('drums') ? '드럼도 적기' : '드럼도 적기 (모델을 받지 않았습니다)');
   $('oDry').disabled = !wettable(); $('oDry').checked = !wet(); $('wetT').hidden = !wet(); text($('oDryT'), wettable() ? '리버브와 에코 줄이기' : '리버브와 에코 줄이기 (이 화면을 닫고 3분 뒤 다시 켜면 끌 수 있습니다)'); $('need').hidden = !lacking(); $('keepT').hidden = !S.gather;
 }
+const WHEN = new Intl.DateTimeFormat('ko', { hour: 'numeric', minute: '2-digit' });
 function paint() {
-  ways();
-  $('tray').hidden = !S.tray.length; $('drop').classList.toggle('small', !!S.tray.length); keyed($('trayL'), S.tray, t => t.file, trayRow); $('jobs').hidden = !S.jobs.length; keyed($('jobsL'), S.jobs, j => j.id, jobRow);
-  const run = S.jobs.find(j => j.state === 'run'), g = gpu, [name, need] = KIND[way()], less = g && ['small', 'fast'].find(k => can(k) && KIND[k][1] < need && KIND[k][1] <= g.free); $('hJobs').textContent = run || S.jobs.some(j => j.state === 'wait') ? '변환하는 중' : '변환하지 못한 곡';
-  const short = g && g.free !== undefined && !run && g.free < need; $('gpu').className = short || (g && g.free === undefined) ? 'sub w' : 'sub';
-  $('gpu').textContent = !g || run || lacking() ? '' : g.free === undefined ? '그래픽카드 상태를 확인하지 못했습니다.' : short ? `그래픽 메모리가 ${g.free}GB만 비어 있습니다. ${name} 하려면 ${need}GB가 필요하니 ${less ? `게임을 끄거나 "${KIND[less][0]}"를 고르세요.` : '게임이나 다른 프로그램을 닫아 주세요.'}` : `그래픽 메모리 ${g.free}GB가 비어 있어 이 방식으로 할 수 있습니다.`;
-  $('bGo').disabled = !S.tray.length || offline || lacking(); $('bGo').textContent = S.tray.length > 1 ? `${S.tray.length}곡 변환 시작` : '변환 시작'; const pc = run && `${Math.floor(100 * progress(run, Date.now() / 1000 + lag)[0])}%`; $('t-song').textContent = run ? `노래 변환 ${pc}` : '노래 변환'; document.title = run ? `${pc} ${run.name}` : ended ? `끝남: ${ended}` : '노래를 MIDI로';
+  const t = Date.now() / 1000 + lag, run = S.jobs.find(j => j.state === 'run'), line = S.jobs.filter(j => j === run || j.state === 'wait'), some = S.tray.length > 0;
+  /* 옵션은 노래를 넣은 뒤에 보여 준다. 변환하는 중인 곡은 맨 위에 */
+  ways(); stock(); $('tray').hidden = $('opt').hidden = !some; $('drop').classList.toggle('small', known === null || some || S.jobs.length > 0 || R.length > 0);
+  keyed($('trayL'), S.tray, t => t.file, trayRow); text($('trayT'), S.tray.length > 1 ? `${S.tray.length}곡` : ''); $('jobs').hidden = !S.jobs.length; keyed($('jobsL'), S.jobs, j => j.id, jobRow); text($('hJobs'), line.length ? '변환하는 중' : '변환하지 못한 곡');
+  const left = line.reduce((a, j) => a + (j === run ? progress(j, t)[1] : whole(j.length, kindOf(j), j.drums)), 0), grain = left > 600 ? 3e5 : 6e4; text($('jobsT'), run ? `${line.length > 1 ? `${line.length}곡이 모두 ` : ''}${WHEN.format(Math.ceil((Date.now() + left * 1000) / grain) * grain)}쯤 끝납니다` : '');
+  const g = gpu, [name, need] = KIND[way()], less = g && ['small', 'fast'].find(k => can(k) && KIND[k][1] < need && KIND[k][1] <= g.free), dark = g && g.free === undefined, short = g && !dark && g.free < need;
+  $('gpu').hidden = run || lacking() || !(dark || short); $('gpu').className = 'sub w'; text($('gpu'), dark ? '그래픽카드 상태를 확인하지 못했습니다.' : short ? `그래픽 메모리가 ${g.free}GB만 비어 있습니다. ${name} 하려면 ${need}GB가 필요하니 ${less ? `게임을 끄거나 "${KIND[less][0]}"를 고르세요.` : '게임이나 다른 프로그램을 닫아 주세요.'}` : '');
+  $('bGo').disabled = !some || offline || lacking(); $('bGo').textContent = S.tray.length > 1 ? `${S.tray.length}곡 변환 시작` : '변환 시작'; const pc = run && `${Math.floor(100 * progress(run, t)[0])}%`; $('t-song').textContent = run ? `노래 변환 ${pc}` : '노래 변환'; document.title = run ? `${pc} ${run.name}` : ended ? `끝남: ${ended}` : '노래를 MIDI로';
 }
 setInterval(() => { if (S.jobs.some(j => j.state === 'run')) paint(); }, 1000);
-/* 비어 있는 그래픽 메모리. 이 화면이 보일 때만 묻는다. 게임하는 동안 계속 물으면 끊길 수 있다 */
-async function look() { if (document.hidden || offline || S.jobs.some(j => j.state === 'run')) return; try { gpu = await api('gpu'); paint(); } catch { /* 곧 다시 묻는다 */ } }
+/* 비어 있는 그래픽 메모리. 변환할 노래를 넣어 두고 이 화면이 보일 때만 묻는다. 게임하는 동안 계속 물으면 끊길 수 있다 */
+async function look() { if (document.hidden || offline || !S.tray.length || S.jobs.some(j => j.state === 'run')) return; try { gpu = await api('gpu'); paint(); } catch { /* 곧 다시 묻는다 */ } }
 setInterval(look, 5000); addEventListener('visibilitychange', () => { look(); if (!document.hidden && ended) setTimeout(() => { ended = ''; paint(); }, 2000); });
 
 /* ---------- 변환한 곡 ---------- */
 let all = false; const opened = new Set(), day = t => { const d = new Date(t * 1000); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const old = r => 'tool' in r && Midi.stale(r.tool, r.parts, r.fast);      // 도구를 고친 뒤 다시 변환하지 않아서, 다시 하면 결과가 달라지는 곡
 function pastRow(r) {
-  const place = r.folder.split(/[\\/]/).slice(0, -1).join(' / '), way = el('select'), skip = el('select'), res = el('p', { className: 'res' }), lab = el('label', {}, '유난히 센 음 제외하고 계산', skip), save = btn('이 세기로 저장', act(async () => { await api('loud', { folder: r.folder, loud: pick() }); opened.delete(r.folder); say(`${r.name}: 음 세기를 바꿔 MIDI 세 가지를 다시 저장했습니다`, 'good'); }), { className: 'pri' });
+  const place = r.folder.split(/[\\/]/).slice(0, -1).join(' / '), way = el('select'), skip = el('select'), res = el('p', { className: 'res' }), tag = (textContent, cls = '') => el('span', { className: 'tag ' + cls, textContent }), lab = el('label', {}, '유난히 센 음 제외하고 계산', skip), save = btn('이 세기로 저장', act(async () => { await api('loud', { folder: r.folder, loud: pick() }); opened.delete(r.folder); say(`${r.name}: 음 세기를 바꿔 MIDI 세 가지를 다시 저장했습니다`, 'good'); }), { className: 'pri' });
   fillWays(way); fillSkips(skip); way.value = r.loud.way; skip.value = r.loud.way === 'top' ? r.loud.skip : 10; const pick = () => ({ way: way.value, skip: way.value === 'top' ? +skip.value : 0 }), same = (a, b) => a.way === b.way && a.skip === b.skip;
   const draw = () => { const l = pick(), [, big, text, none] = effect(r.vel, l); lab.hidden = l.way !== 'top'; res.className = none ? 'res none' : 'res'; const now = same(l, r.loud); res.replaceChildren(...(big ? [el('b', { textContent: big })] : []), text, now ? ' (지금 저장된 세기)' : ''); save.disabled = now; }; way.onchange = skip.onchange = draw; draw();
-  const panel = el('div', { className: 'loud', hidden: !opened.has(r.folder) }, el('div', { className: 'opts' }, el('label', {}, '음 세기', way), lab), res, save), tog = btn('음 세기 바꾸기', () => { panel.hidden = !panel.hidden; tog.setAttribute('aria-expanded', !panel.hidden); panel.hidden ? opened.delete(r.folder) : opened.add(r.folder); if (!panel.hidden) way.focus(); }); tog.setAttribute('aria-expanded', !panel.hidden);
-  return el('li', {}, el('div', {}, el('b', { textContent: r.name }), fresh.has(r.folder) ? el('span', { className: 'tag', textContent: '방금 저장함' }) : null, old(r) ? el('span', { className: 'tag old', textContent: '예전 도구로 변환함' }) : null, r.fixed ? el('span', { className: 'tag', textContent: '고친 내용 있음' }) : null, el('div', { className: 'sub', textContent: `${KIND[kindOf(r)][0]}${r.wet ? ', 효과 그대로' : ''}, 음 ${num(r.notes)}개${r.drums ? `와 드럼 ${num(r.drums)}개` : ''}, 음 세기 ${loudName(r.loud)}, ${day(r.time)}${place ? `, ${place}` : ''}` })),
-    el('div', { className: 'btns' }, el('a', { className: 'btn', href: `/results/${url(r.folder, r.page)}`, target: '_blank', textContent: '듣고 다듬기' }), btn('악보로 만들기', act(() => toScore(r)), { ariaLabel: r.name + ' 악보로 만들기' }), tog, btn('폴더 열기', act(() => api('open', { folder: r.folder })))), panel);
+  const panel = el('div', { className: 'loud', hidden: !opened.has(r.folder) }, el('div', { className: 'opts' }, el('label', {}, '음 세기', way), lab), res, el('div', { className: 'btns' }, save), el('div', { className: 'btns' }, btn('폴더 열기', act(() => api('open', { folder: r.folder }))), btn('다시 변환하기', act(() => redo(r)))));
+  const tog = btn('', () => { panel.hidden = !panel.hidden; panel.hidden ? opened.delete(r.folder) : opened.add(r.folder); face(); }), face = () => { tog.textContent = panel.hidden ? '더 보기' : '접기'; tog.setAttribute('aria-expanded', !panel.hidden); tog.setAttribute('aria-label', `${r.name} ${tog.textContent}`); }; face();
+  return el('li', {}, el('div', {}, el('b', { textContent: r.name }), tag(KIND[kindOf(r)][2], 'how'), r.wet ? tag('효과 그대로', 'how') : null, fresh.has(r.folder) ? tag('방금 저장함') : null, old(r) ? tag('예전 도구로 변환함', 'old') : null, r.fixed ? tag('고친 내용 있음') : null, el('div', { className: 'sub', textContent: [day(r.time), clock(r.length), `음 ${num(r.notes)}개`, r.drums ? `드럼 ${num(r.drums)}개` : '', `세기 ${loudName(r.loud)}`, place].filter(Boolean).join(' · ') })),
+    el('div', { className: 'btns' }, el('a', { className: 'btn sec', href: `/results/${url(r.folder, r.page)}`, target: '_blank', textContent: '듣고 다듬기' }), btn('악보로 만들기', act(() => toScore(r)), { ariaLabel: r.name + ' 악보로 만들기' }), tog), panel);
 }
-function past() { const show = all ? R : R.filter((r, i) => i < 5 || fresh.has(r.folder)); $('past').hidden = !R.length; $('oldNote').hidden = !R.some(old); keyed($('pastL'), show, r => `${r.folder}|${r.time}|${fresh.has(r.folder)}|${r.fixed}`, pastRow); $('bMore').hidden = R.length <= 5; $('bMore').textContent = all ? '줄여 보기' : `모두 보기 (${R.length}곡)`; }
-$('bMore').onclick = () => { all = !all; past(); };
+const FEW = 8;      // 처음에 보여 줄 곡 수
+function past() {
+  const q = R.length > FEW ? flat($('pFind').value) : '', hit = R.filter(r => flat(r.name).includes(q)), show = q || all ? hit : R.filter((r, i) => i < FEW || fresh.has(r.folder));
+  $('past').hidden = !R.length; $('pFind').hidden = R.length <= FEW; text($('pastT'), q ? `${R.length}곡 가운데 ${hit.length}곡` : `${R.length}곡`); $('oldNote').hidden = !show.some(old); $('bMore').hidden = !!q || R.length <= FEW; $('bMore').textContent = all ? '줄여 보기' : `모두 보기 (${R.length}곡)`;
+  if (show.length) keyed($('pastL'), show, r => `${r.folder}|${r.time}|${fresh.has(r.folder)}|${r.fixed}`, pastRow); else $('pastL').replaceChildren(el('li', {}, el('span', { className: 'sub', textContent: '찾는 곡이 없습니다' })));
+}
+$('bMore').onclick = () => { all = !all; past(); }; $('pFind').oninput = past;
+/* 변환한 곡을 그때와 같은 방식과 음 세기로 다시 변환하게 넣는다 */
+async function redo(r) {
+  say(`${r.name}: 자료 폴더에서 노래를 찾는 중입니다`); const s = (await api('shelf')).find(s => s.length && s.name === r.name); if (!s) throw new Error(`${r.name}: 자료 폴더에 이 노래가 없습니다. 노래 파일을 다시 넣어 주세요`);
+  await api('put', { files: [s.file] }); O.way = kindOf(r); if (wettable()) O.dry = !r.wet; $('oLoud').value = r.loud.way; if (r.loud.way === 'top') $('oSkip').value = r.loud.skip; paint(); options(); scrollTo({ top: 0, behavior: 'smooth' });
+  say(`${r.name}을(를) 넣었습니다. ${way() === kindOf(r) ? `방식("${KIND[way()][0]}")과 음 세기는 그때와 같게 맞췄습니다` : '그때 쓴 방식은 지금 고를 수 없으니 방식을 확인하세요'}`);
+}
 /* 변환한 곡의 합주5 MIDI를 "악보 만들기" 탭으로 보낸다 */
 async function toScore(r) { const f = await fetch(`/results/${url(r.folder, r.page.slice(0, -'_듣기.html'.length) + '_합주5.mid')}`).catch(() => null); if (!f || !f.ok) throw new Error(`${r.name}: MIDI 파일을 찾지 못했습니다. 폴더에서 지웠거나 옮겼을 수 있습니다`); go('make'); await Score.make([new File([await f.arrayBuffer()], r.name + '.mid')]); }
-async function refresh() { const l = await api('results'), before = known; known = new Map(l.map(r => [r.folder, r.time])); if (before) for (const r of l) if (before.get(r.folder) !== r.time) fresh.add(r.folder); R = l; past(); }
+async function refresh() { const l = await api('results'), before = known; known = new Map(l.map(r => [r.folder, r.time])); if (before) for (const r of l) if (before.get(r.folder) !== r.time) fresh.add(r.folder); R = l; past(); paint(); }
 
 /* ---------- 이어 두기 ---------- */
 let offline = false, wait = 0; const live = new EventSource('/api/live');
-live.onmessage = e => { const s = JSON.parse(e.data), was = S; lag = s.now - Date.now() / 1000; S = s; clearTimeout(wait); wait = 0; if (offline) { offline = false; $('off').hidden = true; say(was.jobs.length ? '다시 이어졌습니다. 하던 변환은 멈췄으니 노래를 다시 넣어 주세요' : '다시 이어졌습니다'); } if (s.rev !== was.rev) refresh().catch(x => say(x.message, 'bad')); const l = s.last; if (l && was.rev >= 0 && l.id !== (was.last && was.last.id)) { if (document.hidden && l.how === 'done') ended = l.name; l.how === 'done' ? say(`${l.name}: 변환이 끝났습니다. "변환한 곡"에서 들어 보세요`, 'good') : l.how === 'cancel' ? say(`${l.name}: 멈췄습니다`) : say(`${l.name}: 변환하지 못했습니다`, 'bad'); } paint(); };
-live.onerror = () => { wait ||= setTimeout(() => { offline = true; $('off').hidden = false; say('변환 프로그램이 꺼져 있습니다. 노래를 MIDI로.bat을 두 번 누르면 이어집니다', 'bad'); paint(); }, 2500); };
+live.onmessage = e => { const s = JSON.parse(e.data), was = S; lag = s.now - Date.now() / 1000; S = s; clearTimeout(wait); wait = 0; if (offline) { offline = false; $('off').hidden = true; say(was.jobs.length ? '다시 이어졌습니다. 하던 변환은 멈췄으니 노래를 다시 넣어 주세요' : '다시 이어졌습니다'); } if (s.tray.length && !was.tray.length) look(); if (s.rev !== was.rev) refresh().catch(x => say(x.message, 'bad')); const l = s.last; if (l && was.rev >= 0 && l.id !== (was.last && was.last.id)) { if (document.hidden && l.how === 'done') ended = l.name; l.how === 'done' ? say(`${l.name}: 변환이 끝났습니다. "변환한 곡"에서 들어 보세요`, 'good') : l.how === 'cancel' ? say(`${l.name}: 멈췄습니다`) : say(`${l.name}: 변환하지 못했습니다`, 'bad'); } paint(); };
+live.onerror = () => { wait ||= setTimeout(() => { offline = true; $('off').hidden = false; if (known === null) $('past').hidden = true; say('변환 프로그램이 꺼져 있습니다. 노래를 MIDI로.bat을 두 번 누르면 이어집니다', 'bad'); paint(); }, 2500); };
 
 /* ---------- 탭 ---------- */
-const Score = ScoreTabs({ $, el, say: tell, head: () => head() }), ZONE = { song: 'drop', make: 'mDrop', info: 'eDrop', loud: 'vDrop' };
-function head() { const s = tab === 'song'; $('sub').textContent = s ? '노래에서 악기를 나누고 음을 찾아 MIDI로 저장합니다' : Score.where(); $('bDir').hidden = !s; $('sDir').hidden = s || !Score.canPick; $('sDir').textContent = Score.linked() ? '폴더 바꾸기' : 'Music 폴더 연결'; }
+const Score = ScoreTabs({ $, el, say: tell, head: () => head() });
+function head() { const s = tab === 'song'; $('sub').textContent = s ? '' : Score.where(); $('bDir').hidden = !s; $('sDir').hidden = s || !Score.canPick; $('sDir').textContent = Score.linked() ? '폴더 바꾸기' : 'Music 폴더 연결'; }
 function go(to, focus) {
   if (to !== tab) Score.leave(); tab = to;
   for (const k of TABS) { const on = k === to, b = $('t-' + k); $('p-' + k).hidden = $('g-' + k).hidden = !on; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
@@ -302,14 +354,16 @@ document.querySelector('.tabs').onkeydown = e => { const d = { ArrowLeft: -1, Ar
 $('sDir').onclick = () => Score.pickFolder();
 
 /* ---------- 끌어다 놓기: 어느 탭에 놓았든 내용을 보고 알맞은 탭으로 보낸다 ---------- */
-const MEDIA = /\.(mp3|wav|flac|m4a|aac|og[ga]|opus|wma|aiff?|mp4|m4v|mkv|webm|mov|avi|wmv|flv|ts)$/i, over = on => { for (const k of TABS) $(ZONE[k]).classList.toggle('over', on && k === tab); };
+const MEDIA = /\.(mp3|wav|flac|m4a|aac|og[ga]|opus|wma|aiff?|mp4|m4v|mkv|webm|mov|avi|wmv|flv|ts)$/i;
 async function sort(files) {
   const song = [], midi = [], score = [];
   for (const f of files) { const b = new Uint8Array(await f.slice(0, 4).arrayBuffer()); (String.fromCharCode(...b) === 'MThd' || /\.(midi?|kar|rmi)$/i.test(f.name) ? midi : b[0] === 9 && !b[1] && !b[2] && !b[3] ? score : MEDIA.test(f.name) || tab === 'song' ? song : tab === 'make' ? midi : score).push(f); }
   if (song.length) { go('song'); add(song); } if (midi.length) { go('make'); Score.make(midi); } if (score.length) { if (tab !== 'loud') go('info'); Score[tab](score); }
 }
-let deep = 0; addEventListener('dragenter', e => { e.preventDefault(); deep++; over(true); }); addEventListener('dragleave', () => { if (--deep <= 0) { deep = 0; over(false); } });
-addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { e.preventDefault(); deep = 0; over(false); const f = [...e.dataTransfer.files]; if (f.length) sort(f).catch(x => tell(x.message, 'bad')); });
+/* 파일을 끌고 들어오면 어디에 놓아도 된다고 알린다. 창 밖으로 나가면 dragover가 끊기므로 잠깐 뒤에 지운다 */
+let drag = 0; const cover = on => { clearTimeout(drag); $('cover').hidden = !on; if (on) drag = setTimeout(cover, 600); };
+addEventListener('dragover', e => { e.preventDefault(); if ([...e.dataTransfer.types].includes('Files')) cover(true); });
+addEventListener('drop', e => { e.preventDefault(); cover(); const f = [...e.dataTransfer.files]; if (f.length) sort(f).catch(x => tell(x.message, 'bad')); });
 
 /* ---------- 처음 ---------- */
 options(); look(); go(TABS.find(k => location.hash === '#' + k) || (location.protocol === 'file:' ? 'make' : 'song'));

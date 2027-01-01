@@ -295,12 +295,16 @@ function bestShift(P,I){ // 음역 밖 음이 가장 적은 옥타브
   let best=0,score=Infinity; for(const s of [0,12,-12,24,-24,36,-36]){ let out=0; for(const n of P.notes){ const p=n.n+s; if(p<I.lo||p>I.hi) out++; }
     const c=out/P.notes.length+Math.abs(s)/12*0.08; if(c<score-1e-9){ score=c; best=s; } } return best; }
 
+/* 처음 고른 악기와 음량. 음량은 가장 큰 파트가 100이고, MIDI에 파트마다 음량이 적혀 있으면 나머지는 그 비율대로 작다(적혀 있지 않으면 모두 100) */
 function defaults(m,beginner){
-  return m.parts.map(P=>{ let id=13,art=99,on=true;
+  const ps=m.parts.map(P=>{ let id=13,art=99,on=true;
     if(!P.drum){ const g=gmToGame(P.prog); if(g) [id,art]=g; else { id=17; art=0; on=false; } }
     if(beginner) id=TO_BEGINNER[id]??id;
     const I=inst(id); if(!I.arts.includes(art)) art=I.arts.length?I.arts[0]:99;
-    return {on,id,art,shift:0,auto:true,volume:Math.max(20,Math.min(100,Math.round(70*Math.min(1.43,P.lvl)))) }; });
+    return {on,id,art,shift:0,auto:true,volume:100}; });
+  const used=m.parts.filter((P,i)=>ps[i].on), top=Math.max(...(used.length?used:m.parts).map(P=>P.lvl))||1;
+  ps.forEach((p,i)=>{ p.volume=Math.max(20,Math.min(100,Math.round(100*m.parts[i].lvl/top))); });
+  return ps;
 }
 const usedIds=ps=>[...new Set(ps.filter(p=>p.on).map(p=>p.id))];
 
@@ -365,20 +369,21 @@ function safeName(s){ s=s.normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,
 return {INST,inst,ARTS,GM_NAMES,ICE,encodeScore,decodeScore,decodeHeader,isBlank,fillAuthor,scoreInfo,ownerOf,editInfo,sameBytes,parseMidi,defaults,limitFive,usedIds,convert,build,safeName,gameBpm};
 })();
 
-/* 악보 세기 올리기 : 세기와(선택 시) 음량 바이트만 바꾸고 나머지는 그대로 둔다 */
+/* 악보 세기 올리기 : (고른 악기의) 세기와 (선택 시) 음량 바이트만 바꾸고 나머지는 그대로 둔다 */
 const BOOST=(B=>{ 'use strict';
 function open(u){ B.decodeHeader(u); let p,notes=[],vols=[]; try{ p=B.ICE.decrypt(u.slice(4)); const v=new DataView(p.buffer); let o=337; const G=v.getUint16(o,true); o+=2;
     for(let g=0;g<G;g++){ const c=v.getUint16(o,true); o+=2; for(let k=0;k<c;k++){ const size=v.getUint16(o,true),n=v.getUint16(o+12,true),end=o+2+size; if(size<12+n*20||end>p.length) throw 0;
         const id=p[o+2]; vols.push({at:o+3,id}); for(let i=0;i<n;i++) notes.push({at:o+14+i*20+2,id}); o=end; } } }catch{ throw new Error('악보 구조가 손상되어 읽을 수 없습니다'); }
   if(!notes.length) throw new Error('음이 없는 악보입니다'); return {u,p,notes,vols}; }
 const ids=s=>[...new Set(s.notes.map(n=>n.id))];
-function run(s,o={}){ const {p,notes,vols}=s, pool=(o.base==null?notes:notes.filter(n=>n.id===o.base)); if(!pool.length) throw new Error('기준 악기에 음이 없습니다');
-  const vs=pool.map(n=>Math.max(p[n.at],p[n.at+1])).sort((a,b)=>a-b), top=vs[Math.max(0,Math.ceil(vs.length*(100-(o.skip||0))/100)-1)], add=Math.max(0,127-top);
-  const up=x=>o.all?127:Math.min(127,x+add), q=p.slice(), st=new Map(); let louder=false; for(const id of ids(s)) st.set(id,{id,n:0,max:0,sum:0,max2:0,sum2:0,cap:0,vol:0,vol2:0});
-  for(const n of notes){ const r=st.get(n.id),a=p[n.at],b=p[n.at+1]; q[n.at]=up(a); q[n.at+1]=up(b); const moved=q[n.at]!==a||q[n.at+1]!==b; if(moved) louder=true; r.n++; r.max=Math.max(r.max,a,b); r.sum+=a; r.max2=Math.max(r.max2,q[n.at],q[n.at+1]); r.sum2+=q[n.at]; if(o.all?moved:Math.max(a,b)+add>127) r.cap++; }
-  for(const v of vols){ if(o.vol100) q[v.at]=100; const r=st.get(v.id); if(r){ r.vol=p[v.at]; r.vol2=q[v.at]; } }
-  let changed=false; const ok=new Set(notes.flatMap(n=>[n.at,n.at+1]).concat(vols.map(v=>v.at))); q.forEach((x,i)=>{ if(x!==p[i]){ changed=true; if(!ok.has(i)) throw new Error('자가검사에 실패했습니다'); } });
+/* o.only: 올릴 악기의 id 배열. 없으면 전체 악기. 고르지 않은 악기는 세기도 음량도 그대로 두고, 가장 센 음도 고른 악기에서만 찾는다 */
+function run(s,o={}){ const {p,notes,vols}=s, mine=x=>!o.only||o.only.includes(x.id), own=notes.filter(mine), pool=(o.base==null?own:own.filter(n=>n.id===o.base)); if(own.length&&!pool.length) throw new Error('기준 악기에 음이 없습니다');
+  const vs=pool.map(n=>Math.max(p[n.at],p[n.at+1])).sort((a,b)=>a-b), top=vs.length?vs[Math.max(0,Math.ceil(vs.length*(100-(o.skip||0))/100)-1)]:127, add=Math.max(0,127-top);
+  const up=x=>o.all?127:Math.min(127,x+add), q=p.slice(), st=new Map(); let louder=false; for(const id of ids(s)) st.set(id,{id,on:mine({id}),n:0,max:0,sum:0,max2:0,sum2:0,cap:0,vol:0,vol2:0});
+  for(const n of notes){ const r=st.get(n.id),a=p[n.at],b=p[n.at+1]; if(r.on){ q[n.at]=up(a); q[n.at+1]=up(b); } const moved=q[n.at]!==a||q[n.at+1]!==b; if(moved) louder=true; r.n++; r.max=Math.max(r.max,a,b); r.sum+=a; r.max2=Math.max(r.max2,q[n.at],q[n.at+1]); r.sum2+=q[n.at]; if(o.all?moved:r.on&&Math.max(a,b)+add>127) r.cap++; }
+  for(const v of vols){ if(o.vol100&&mine(v)) q[v.at]=100; const r=st.get(v.id); if(r){ r.vol=p[v.at]; r.vol2=q[v.at]; } }
+  let changed=false; const ok=new Set(own.flatMap(n=>[n.at,n.at+1]).concat(vols.filter(mine).map(v=>v.at))); q.forEach((x,i)=>{ if(x!==p[i]){ changed=true; if(!ok.has(i)) throw new Error('자가검사에 실패했습니다'); } });
   const file=()=>{ const f=s.u.slice(); f.set(B.ICE.encrypt(q),4); const c=B.ICE.decrypt(f.slice(4)); if(c.some((x,i)=>x!==q[i])) throw new Error('자가검사에 실패해 저장하지 않았습니다'); return f; };
-  return {top,max:vs[vs.length-1],add,changed,louder,all:!!o.all,rows:[...st.values()],file}; }
+  return {top,max:vs[vs.length-1],add,changed,louder,none:!own.length,all:!!o.all,rows:[...st.values()],file}; }
 return {open,ids,run}; })(BDO);
 if (typeof module !== 'undefined') module.exports = { BDO, BOOST };
