@@ -12,18 +12,22 @@
  * 크기 1은 확인 화면의 전자음이 세기 100으로 내는 크기다. 녹음을 만들 때 음마다 거기에 맞춰서, 전자음과 바꿔 들어도 악기 사이의 균형이 같다.
  * VSCO 2, FreePats, VCSL의 녹음이고(모두 CC0) 게임에서 꺼낸 소리가 아니다.
  */
+const bring = (me => ({
+  // 확인 화면에는 이 코드가 통째로 들어 있으므로, 변환 프로그램이 보여 준 것이 아니면 결과 폴더(results)의 자리로 도구를 찾는다
+  real: me && me.src ? new URL('sounds/', me.src).href : /^http/.test(location.protocol) ? '/sounds/' : location.href.slice(0, location.href.lastIndexOf('/results/')) + '/tool/sounds/',
+  script(url) { return new Promise((done, fail) => { const s = document.createElement('script'); s.onload = () => { s.remove(); done(); }; s.onerror = () => { s.remove(); fail(new Error(url)); }; s.src = url; document.head.append(s); }); },
+  bytes(text) { const t = atob(text), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); return b.buffer; },
+}))(document.currentScript);
+
 const Real = (() => {
   const RING = { piano: .18, harp: .8, guitar: .16, eguitar: .16, bass: .12, contrabass: .2, marimba: .5, glock: .7, violin: .2, cello: .24, flute: .13, clarinet: .11, horn: .18 };      // 떼고 나서 사라지는 시간
   const SIDE = { piano: -.12, harp: .3, guitar: .3, eguitar: -.3, violin: .22, cello: .15, flute: -.25, clarinet: -.2, horn: .1, marimba: -.3, glock: .3 };      // 왼쪽(-)과 오른쪽(+)
 
   /* ---------- 읽기 ---------- */
   // BANK: 녹음의 이름 -> { loud, sounds: [[건반, 파일에서의 자리, 길이, 되풀이할 처음, 되풀이할 끝], ...] } (드럼은 hits: 이름 -> [자리, 길이]). 되풀이할 곳이 없으면 치는 악기다
-  const BANK = {}, jobs = {}, me = document.currentScript;
-  // 확인 화면에는 이 코드가 통째로 들어 있으므로, 변환 프로그램이 보여 준 것이 아니면 결과 폴더(results)의 자리로 도구를 찾는다
-  const HOME = me && me.src ? new URL('sounds/', me.src).href : /^http/.test(location.protocol) ? '/sounds/' : location.href.slice(0, location.href.lastIndexOf('/results/')) + '/tool/sounds/';
+  const BANK = {}, jobs = {};
   const put = (name, info, data) => { BANK[name] = { ...info, data }; };      // sounds 폴더의 파일이 부른다
-  const bring = name => new Promise((done, fail) => { const s = document.createElement('script'); s.onload = () => { s.remove(); done(); }; s.onerror = () => { s.remove(); fail(new Error(name)); }; s.src = `${HOME}${name}.js`; document.head.append(s); });
-  async function open(name) { await bring(name); const B = BANK[name], bytes = Uint8Array.from(atob(B.data), c => c.charCodeAt(0)); B.data = null; B.buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes.buffer); }
+  async function open(name) { await bring.script(`${bring.real}${name}.js`); const B = BANK[name], bytes = bring.bytes(B.data); B.data = null; B.buf = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes); }
   const load = async names => (await Promise.all([...new Set(names)].map(k => (jobs[k] ||= open(k).then(() => true, () => { delete jobs[k]; return false; }))))).some(Boolean);      // 못 읽은 것은 다음에 다시 해 본다
   const ready = name => !!(BANK[name] && BANK[name].buf);
 
@@ -56,3 +60,6 @@ const Real = (() => {
     4: { 60: ['bongoH'], 65: ['bongoL'], 72: ['conga'], 73: ['bongoH', 1.3], 74: ['bongoH', 1.15], 77: ['conga', .8], 79: ['conga', 1.25] }, 5: { 60: CR, 65: RD, 71: ['open'] } };
   return { put, load, ready, note, hit, stem: (s, key) => STEM[s]?.(key) || null, game: (id, key) => GAME[id]?.(key) || null, gm: k => GM[k] || ['conga', 1.3], set: (id, k) => SET[id]?.[k] || SN };
 })();
+
+/* 이 판에는 게임 악기 소리가 없다. 화면이 물으면 없다고 답한다 */
+const Game = { open: async () => false };

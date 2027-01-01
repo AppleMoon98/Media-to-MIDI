@@ -76,7 +76,7 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 #mPlay{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--ac);color:var(--acink)}#mPlay2{min-width:9.5em}:is(#mPlay,#mPlay2) svg{width:18px;height:18px;fill:currentColor;flex:none}
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th{font-weight:600;font-size:13px;color:var(--sub);text-align:start;padding:6px 8px;white-space:nowrap}td{border-top:1px solid var(--line);padding:7px 8px;vertical-align:middle}
 .tiny{font-size:13px}.c{text-align:center}.parts{min-width:880px}.parts select{width:100%}.parts tr.off td:not(:first-child,:last-child){opacity:.45}.parts [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acink)}.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:7px}.pn{font-weight:600}
-.infos{min-width:940px}.infos td{vertical-align:top}.infos input[type=text]{width:100%}.infos tr.chg td:first-child{box-shadow:inset 4px 0 0 var(--ac)}.link{min-height:0;padding:0;margin-inline-start:8px;border:0;background:none;color:var(--ac);font-size:14px;text-decoration:underline}.nums{min-width:620px}.nums tr.off td{color:var(--sub)}.nums .num{text-align:end;white-space:nowrap}
+.infos{min-width:940px}.fit{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;margin-top:4px;font-size:14px}.fit label{display:inline-flex;gap:6px;align-items:center;min-height:28px}.infos td:last-child button{width:100%;white-space:nowrap}.infos td:last-child button+button{margin-top:6px}.infos [aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--acink)}.top .chk{margin-top:0}.infos td{vertical-align:top}.infos input[type=text]{width:100%}.infos tr.chg td:first-child{box-shadow:inset 4px 0 0 var(--ac)}.link{min-height:0;padding:0;margin-inline-start:8px;border:0;background:none;color:var(--ac);font-size:14px;text-decoration:underline}.nums{min-width:620px}.nums tr.off td{color:var(--sub)}.nums .num{text-align:end;white-space:nowrap}
 @media(min-width:1010px){.tw.long{overflow:visible}.tw.long thead{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:0 1px var(--line)}}
 .card>.res{margin:10px 0 12px;font-variant-numeric:tabular-nums}#p-info .top{margin-bottom:10px}
 .bulk{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}.bulk .opts{flex:1 1 380px}
@@ -105,8 +105,8 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <dt>음 세기</dt><dd>"세기 올리기" 탭과 같은 규칙입니다. 가장 센 음을 127로 올리고, 올라간 만큼 나머지 음에도 똑같이 더합니다. 대부분의 곡은 가장 센 음이 이미 127에 가까워서, 유난히 센 음을 몇 % 빼고 계산해야 실제로 커집니다. 뺀 음은 127에서 멈춥니다. 원래 세기는 따로 남아 있어 언제든 되돌릴 수 있습니다.</dd>
 <dt>리버브와 에코</dt><dd>메아리를 새로 친 음으로 잘못 적게 합니다. 그래서 어느 방식이든 효과를 줄인 소리를 하나 더 만들어 듣고, 원래 소리와 견줘 진짜 음만 남깁니다. 메아리까지 음으로 살리고 싶은 곡이면 <b>리버브와 에코 줄이기</b>를 끄세요. 끄고 변환한 결과는 이름 뒤에 "(효과 그대로)"가 붙은 폴더에 따로 저장됩니다. 코러스는 줄이지 못합니다.</dd>
 <dt>듣고 다듬기</dt><dd>원곡과 MIDI를 번갈아 들으며 틀린 음을 빼고, 변환기가 버린 음을 살리고, 잘못 적힌 악기를 바꿀 수 있습니다. 고친 것은 그 화면에서 저장해야 MIDI 파일이 됩니다. 노래를 다시 변환하면 고친 것은 이어지지 않습니다.<span id="keepT" hidden> 저장할 때 고친 내용이 <b>고친 내용</b> 폴더에도 모이고, 나중에 변환기가 진짜 음을 더 잘 고르게 가르치는 데 씁니다. 이 컴퓨터 밖으로 나가지는 않습니다.</span></dd>
-<dt>들리는 소리</dt><dd>"듣고 다듬기"와 "악보 만들기"에서 재생하면 <b>실제 악기</b>를 녹음한 소리로 들립니다. 게임에서 나는 소리와는 다릅니다. 보컬, 전자 건반, 마르니언 신시사이저는 맞는 녹음이 없어 전자음으로 들립니다. "실제 악기 소리로"를 끄면 모두 전자음으로 들리고, 저장되는 파일은 어느 쪽이든 같습니다.</dd>
-<dt>저장되는 파일</dt><dd>결과는 results 폴더에 노래 이름으로 저장됩니다. MIDI는 모든 음을 한 트랙에 모은 것, 악기별로 나눈 것(_악기별), 검은사막 합주에 맞춰 5종으로 묶은 것(_합주5)의 세 가지입니다. <b>악보로 만들기</b>를 누르면 _합주5를 "악보 만들기" 탭으로 바로 보냅니다. 같은 노래를 같은 방식으로 다시 변환하면 새 결과로 바뀝니다.</dd>
+<dt>들리는 소리</dt><dd>"듣고 다듬기"와 "악보 만들기"의 <b>소리</b> 칸에서 고릅니다. 어느 것을 골라도 저장되는 파일은 같습니다. <b>실제 악기</b>는 진짜 악기를 녹음한 소리라 게임에서 나는 소리와는 다르고, 보컬, 전자 건반, 마르니언 신시사이저는 맞는 녹음이 없어 전자음으로 들립니다.</dd>
+<dt>저장되는 파일</dt><dd>결과는 results 폴더에 노래 이름으로 저장됩니다. MIDI는 모든 음을 한 트랙에 모은 것, 악기별로 나눈 것(_악기별), 검은사막 합주에 맞춰 5종으로 묶은 것(_합주5)의 세 가지입니다. <b>악보로 만들기</b>를 누르면 _악기별을 "악보 만들기" 탭으로 바로 보냅니다. 같은 노래를 같은 방식으로 다시 변환하면 새 결과로 바뀝니다.</dd>
 <dt>화면을 닫으면</dt><dd>하던 변환은 끝까지 하고, 할 일이 없으면 몇 분 뒤 프로그램이 저절로 꺼집니다. 다른 곳에 있던 노래를 넣으면 자료 폴더에 복사해 두고 변환합니다. 노래는 인터넷으로 나가지 않습니다.</dd>
 <dt>돈 버는 일에는</dt><dd>쓰지 마세요. 정밀하게와 보통으로, 그리고 드럼 적기(MuScriptor를 받았을 때)는 비상업용 모델을 씁니다.</dd></dl></details>
 </div>
@@ -127,8 +127,8 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <label>편성<select id="mMode"><option value="band">합주: 악기별로 나누기</option><option value="solo">1인 연주: 한 악기로 합치기</option></select></label>
 <label id="mSoloL">1인 연주 악기<select id="mSolo"></select></label></div>
 <canvas id="mRoll" tabindex="0" role="img" aria-label="음표 미리보기. 누르면 그 위치부터 재생합니다"></canvas>
-<div class="play"><button type="button" id="mPlay" aria-label="재생" title="재생 (스페이스 키)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button><span class="num" id="mTime">0:00 / 0:00</span><label><input type="checkbox" id="mReal" checked>실제 악기 소리로</label><span class="sub" id="mNote">음 높이와 박자 확인용 소리입니다. 게임에서 나는 소리와는 다릅니다.</span></div></section>
-<section class="card"><h2>파트별 악기</h2><div class="tw"><table class="parts"><thead><tr><th>사용</th><th>MIDI 파트</th><th>음</th><th>게임 악기</th><th>주법</th><th>옥타브</th><th>음량</th><th>이것만 듣기</th></tr></thead><tbody id="mParts"></tbody></table></div></section>
+<div class="play"><button type="button" id="mPlay" aria-label="재생" title="재생 (스페이스 키)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button><span class="num" id="mTime">0:00 / 0:00</span><label>소리 <select id="mVoice"><option value="real">실제 악기</option><option value="tone">전자음</option></select></label><span class="sub" id="mNote">음 높이와 박자 확인용 소리입니다. 게임에서 나는 소리와는 다릅니다.</span></div></section>
+<section class="card"><div class="top"><h2>파트별 악기</h2><div class="chk"><label><input type="checkbox" id="mOct">한 옥타브 높게 나는 악기 내려 적기</label><label><input type="checkbox" id="mFit">원곡의 셈여림대로 세기 맞추기</label><label><input type="checkbox" id="mDrum">드럼 크기를 원곡에 맞추기</label></div></div><div class="tw"><table class="parts"><thead><tr><th>사용</th><th>MIDI 파트</th><th>음</th><th>게임 악기</th><th>주법</th><th>옥타브</th><th>음량</th><th>이것만 듣기</th></tr></thead><tbody id="mParts"></tbody></table></div></section>
 <section class="card"><h2>세부 설정 <span class="sub">안 건드려도 됩니다</span></h2><div class="opts tight">
 <label>BPM<input type="number" id="mBpm" min="20" max="400" step="0.1"></label>
 <label>박자<select id="mBeat"><option value="4">4/4</option><option value="3">3/4</option><option value="6">6/8</option></select></label>
@@ -141,6 +141,9 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <li>편곡자에 표시할 이름을 적습니다. 닉네임도 됩니다. 작곡자는 "매향AI"로 들어가고 바꿀 수 없습니다. 내 계정 번호까지 넣으려면 게임에서 직접 저장한 본인 악보를 골라 가져옵니다.</li>
 <li>"Music 폴더 연결"에서 문서\Black Desert\Music 폴더를 고릅니다. 연결하지 않으면 다운로드 폴더에 저장되니 직접 옮기면 됩니다.</li>
 <li>MIDI를 넣고 악기를 확인한 뒤 저장합니다. 게임의 음악 앨범을 다시 열면 목록에 나타납니다.</li></ol>
+<p>게임의 피아노, 하프, 바이올린, 플룻, 클라리넷, 마르니언은 악보에 적힌 음보다 한 옥타브 높게 납니다. <b>한 옥타브 높게 나는 악기 내려 적기</b>를 켜 두면 그만큼 내려 적어서 원곡과 같은 높이로 나게 합니다. 이때 "옥타브"는 원곡 높이에서 얼마나 옮길지이고, 악기가 낼 수 없는 낮은 음이 많으면 자동으로 한 옥타브 높게 적은 뒤 그 악기 아래에 알려 줍니다. 끄면 MIDI에 적힌 음을 그대로 적습니다.</p>
+<p>게임의 악기는 세기가 100이나 121을 넘을 때 갑자기 커지고, 건반마다 크기도 다릅니다. <b>세기 맞추기</b>를 켜 두면 원곡의 셈여림대로 들리도록 세기를 바꿔 적고, 심벌은 끝까지 울리게 합니다. 이렇게 만든 악보는 "세기 올리기"를 하지 않는 것이 좋습니다. 맞춰 둔 셈여림이 다시 흐트러집니다.</p>
+<p><b>드럼 크기 맞추기</b>를 켜 두면 원곡에서 드럼이 다른 악기보다 얼마나 큰지를 나눠 둔 소리에서 재어, 게임에서도 그만큼 나도록 드럼 음량을 정합니다. 음량 칸에 숫자를 직접 적으면 그 숫자를 씁니다. 이 변환기로 변환한 곡에만 되고, 다른 데서 받은 MIDI는 그대로 둡니다.</p>
 <p>같은 이름의 악보는 덮어쓰지 않고 이름 뒤에 숫자를 붙입니다. MIDI와 악보는 인터넷으로 전송되지 않습니다. 계정 번호를 가져올 때는 본인이 만든 악보를 쓰고, 편곡자에 다른 사람으로 오해할 이름은 피해 주세요.</p>
 <p>펄어비스와 무관한 비공식 도구입니다. 파일 형식 정보는 BDO Music Composer(CocoaMist, MIT License)를 참고했습니다.</p></details>
 </div>
@@ -151,11 +154,15 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <section class="card" id="eAll" hidden><h2 id="eAllT">한꺼번에 바꾸기</h2><div class="bulk"><div class="opts tight">
 <label>편곡자<input type="text" id="eB" maxlength="30" autocomplete="off"></label></div>
 <div class="btns"><button type="button" id="eSet">적은 이름으로 모두 바꾸기</button><button type="button" id="eOn">모두 수정 가능하게</button><button type="button" id="eOff">모두 수정 못 하게</button></div></div></section>
+<section class="card" id="eFitBox" hidden><div class="top"><h2>게임에 맞추기</h2><div class="btns"><button type="button" id="eUnmatch" hidden>맞추기 취소</button><button type="button" id="eMatch">모두 맞추기</button></div></div>
+<p class="sub">전에 이 변환기로 만든 악보를 원곡과 같은 높이와 셈여림, 드럼 크기로 들리게 바꿉니다. 다른 사람이 만든 악보는 바꾸지 않습니다. 저장하기 전에 곡마다 "듣기"로 들어 볼 수 있습니다.</p>
+<div class="chk"><label><input type="checkbox" id="eOct">한 옥타브 높게 나는 악기 내려 적기</label><label><input type="checkbox" id="eFit">원곡의 셈여림대로 세기 맞추기</label><label><input type="checkbox" id="eDrum">드럼 크기를 원곡에 맞추기</label></div></section>
 <section class="card" id="eList" hidden><div class="top"><h2>악보 정보 <span class="sub" id="eCount"></span></h2><div class="btns"><button type="button" id="eRare">드문 특수문자 빼기</button><button type="button" id="eStrict">특수문자 모두 빼기</button><button type="button" id="eAcct">내 계정 등록</button><button type="button" id="eClear">목록 비우기</button></div></div>
 <div class="btns" id="eSift" style="margin-bottom:8px" hidden><input type="search" id="eFind" placeholder="곡이나 작곡자 이름으로 찾기" aria-label="악보 찾기"><label><input type="checkbox" id="eOnly">바꾼 곡만 보기</label></div>
 <div class="tw long"><table class="infos"><thead><tr><th style="width:38%">곡 이름</th><th style="width:20%">작곡자 (바꿀 수 없음)</th><th style="width:16%">편곡자</th><th class="c">다른 사람이<br>수정 가능</th><th class="c">내 계정<br>번호 넣기</th><th></th></tr></thead><tbody id="etb"></tbody></table></div><p class="sub" id="eNone" hidden>찾는 악보가 없습니다</p></section>
 <details class="card"><summary>알아두기</summary>
-<p>곡 이름, 편곡자, 수정 가능 표시, 계정 번호만 바꿉니다. 작곡자는 바꿀 수 없습니다. 음표, 음량, 효과는 건드리지 않습니다.</p>
+<p>곡 이름, 편곡자, 수정 가능 표시, 계정 번호만 바꿉니다. 작곡자는 바꿀 수 없습니다. 음표와 드럼 음량은 "게임에 맞추기"를 켠 곡에서만 바뀌고, 그때도 다른 악기의 음량과 효과, 주법, 박자는 그대로입니다.</p>
+<p><b>게임에 맞추기</b>는 이 변환기로 전에 만든 악보에 쓰세요. 게임에서 귀로 들으며 만든 악보는 이미 맞는 높이입니다. 한꺼번에 맞출 때는 이미 맞췄거나 직접 만든 것으로 보이는 악보를 저절로 뺍니다. 드럼 음량을 다른 악기와 다르게 정해 둔 악보는 원곡에 맞추지 않고, 정해 둔 균형대로 들리게 합니다.</p>
 <p>"원본 바꾸기"는 Music 폴더에 있는 그 악보를 고칩니다. 마지막으로 바꾼 것은 "되돌리기"로 되돌릴 수 있습니다. "새 파일로 저장"은 원본을 그대로 두고 따로 저장합니다. 게임의 음악 앨범을 다시 열면 바뀐 내용이 보입니다.</p>
 <p>어떤 글자를 게임이 받아 주지 않는지는 게임에서 올려 봐야 알 수 있습니다. 참고로 게임에서 받은 다른 사람들의 악보 95곡은 이랬습니다. 여기서 벗어나면 이름 아래에 알려 줍니다.</p>
 <ul><li>곡 이름: 특수문자는 - ( ) [ ] ! , . # _ ' 만 있음</li><li>작곡자: 한글, 영문, 숫자만 있음. 빈칸과 특수문자 없음</li><li>계정 번호: 모두 들어 있음. 여기서 만든 악보에는 따로 켜지 않으면 없으니, 글자를 고쳐도 올라가지 않으면 넣어 보세요</li></ul>
@@ -175,6 +182,7 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <details class="card"><summary>알아두기</summary><p>원본 악보는 바꾸지 않고, 이름 뒤에 "_세기127"(모든 음을 127로 했으면 "_모두127")을 붙인 새 파일로 저장합니다. 세기와 (선택했을 때) 악기 음량 외에는 음, 박자, 주법, 작성자 정보를 그대로 둡니다.</p>
 <p><b>세기를 올릴 악기</b>에서 악기를 누르면 그 악기의 음만 올리고 나머지 악기는 그대로 둡니다. 가장 센 음도 고른 악기에서만 찾고, 음량도 고른 악기만 바꿉니다. 다시 누르면 빠지고, "전체 악기"를 누르면 처음으로 돌아갑니다. 악보를 여러 개 넣었으면 모두에 똑같이 적용되고, 고른 악기가 없는 악보는 저장하지 않습니다.</p>
 <p>가장 센 음이 이미 127이면 더할 값이 0입니다. 이때 "유난히 센 음 제외"를 쓰면 나머지를 더 키울 수 있고, 127을 넘는 음은 127에서 멈춥니다. 비율이 높을수록 전체가 더 커지는 대신 센 음끼리의 세기 차이가 사라집니다.</p>
+<p>세기를 게임에 맞춘 악보("악보 만들기"나 "악보 변경"에서)는 올리지 않는 것이 좋습니다. 맞춰 둔 셈여림이 다시 흐트러집니다.</p>
 <p>"모든 음을 127(최대)로 똑같이"를 켜면 원래 세기와 상관없이 전부 127이 됩니다. 강약이 모두 없어지고, 비율과 "최대 세기를 찾을 악기"는 쓰지 않습니다.</p>
 <p>악보는 인터넷으로 전송되지 않습니다. 펄어비스와 무관한 비공식 도구이며, 파일 형식 정보는 BDO Music Composer(CocoaMist, MIT License)를 참고했습니다.</p></details>
 </div>
@@ -185,6 +193,7 @@ input[type=text]:disabled{background:var(--bg);color:var(--sub);cursor:not-allow
 <span class="btns" id="g-info" hidden><button type="button" id="eUndo" hidden>되돌리기</button><button type="button" id="eNew" disabled>새 파일로 저장</button><button type="button" class="pri" id="eRep" disabled>원본 바꾸기</button></span>
 <span class="btns" id="g-loud" hidden><button type="button" class="pri" id="vSave" disabled>저장</button></span></div></footer>
 <script src="midi.js"></script>
+<script src="loudness.js"></script>
 <script src="score.js"></script>
 <script src="sounds.js"></script>
 <script src="scoreui.js"></script>
@@ -332,8 +341,8 @@ async function redo(r) {
   await api('put', { files: [s.file] }); O.way = kindOf(r); if (wettable()) O.dry = !r.wet; $('oLoud').value = r.loud.way; if (r.loud.way === 'top') $('oSkip').value = r.loud.skip; paint(); options(); scrollTo({ top: 0, behavior: 'smooth' });
   say(`${r.name}을(를) 넣었습니다. ${way() === kindOf(r) ? `방식("${KIND[way()][0]}")과 음 세기는 그때와 같게 맞췄습니다` : '그때 쓴 방식은 지금 고를 수 없으니 방식을 확인하세요'}`);
 }
-/* 변환한 곡의 합주5 MIDI를 "악보 만들기" 탭으로 보낸다 */
-async function toScore(r) { const f = await fetch(`/results/${url(r.folder, r.page.slice(0, -'_듣기.html'.length) + '_합주5.mid')}`).catch(() => null); if (!f || !f.ok) throw new Error(`${r.name}: MIDI 파일을 찾지 못했습니다. 폴더에서 지웠거나 옮겼을 수 있습니다`); go('make'); await Score.make([new File([await f.arrayBuffer()], r.name + '.mid')]); }
+/* 변환한 곡의 악기별 MIDI를 "악보 만들기" 탭으로 보낸다 */
+async function toScore(r) { const f = await fetch(`/results/${url(r.folder, r.page.slice(0, -'_듣기.html'.length) + '_악기별.mid')}`).catch(() => null); if (!f || !f.ok) throw new Error(`${r.name}: MIDI 파일을 찾지 못했습니다. 폴더에서 지웠거나 옮겼을 수 있습니다`); go('make'); await Score.make([new File([await f.arrayBuffer()], r.name + '.mid')]); }
 async function refresh() { const l = await api('results'), before = known; known = new Map(l.map(r => [r.folder, r.time])); if (before) for (const r of l) if (before.get(r.folder) !== r.time) fresh.add(r.folder); R = l; past(); paint(); }
 
 /* ---------- 이어 두기 ---------- */
@@ -342,7 +351,7 @@ live.onmessage = e => { const s = JSON.parse(e.data), was = S; lag = s.now - Dat
 live.onerror = () => { wait ||= setTimeout(() => { offline = true; $('off').hidden = false; if (known === null) $('past').hidden = true; say('변환 프로그램이 꺼져 있습니다. 노래를 MIDI로.bat을 두 번 누르면 이어집니다', 'bad'); paint(); }, 2500); };
 
 /* ---------- 탭 ---------- */
-const Score = ScoreTabs({ $, el, say: tell, head: () => head() });
+const Score = ScoreTabs({ $, el, say: tell, head: () => head(), api: location.protocol === 'file:' ? null : api });
 function head() { const s = tab === 'song'; $('sub').textContent = s ? '' : Score.where(); $('bDir').hidden = !s; $('sDir').hidden = s || !Score.canPick; $('sDir').textContent = Score.linked() ? '폴더 바꾸기' : 'Music 폴더 연결'; }
 function go(to, focus) {
   if (to !== tab) Score.leave(); tab = to;

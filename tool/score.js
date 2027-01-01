@@ -2,9 +2,11 @@
  * score.js: 검은사막 악보(v9) 파일을 만들고, 읽고, 고친다. 화면과 무관한 순수 함수만 둔다. 화면(scoreui.js)과 Node가 함께 쓴다.
  *
  *   BDO.parseMidi(bytes)            MIDI를 읽는다. 손상된 파일도 읽을 수 있는 데까지
- *   BDO.convert(midi, 옵션)          게임 악기, 옥타브, 음량을 정해 악보로 바꾼다
+ *   BDO.convert(midi, 옵션)          게임 악기, 옥타브, 음량을 정해 악보로 바꾼다. 음 높이와 셈여림을 게임에서 나는 소리에 맞춘다(크기표 loudness.js)
  *   BDO.build(score) -> bytes       악보 파일로 쓰고, 다시 풀어서 한 음씩 견줘 본다
  *   BDO.editInfo(bytes, 바꿀 것)     음표는 그대로 두고 작성자와 수정 가능 표시만 바꾼다
+ *   BDO.rematch(bytes, 맞출 것)      이미 만든 악보의 음 높이와 세기, 드럼의 음량을 게임에 맞춰 다시 적는다
+ *   BDO.whose(드럼, 노래들)           드럼을 친 때를 견줘, 어느 노래로 만든 악보인지 찾는다
  *   BOOST.open(bytes), BOOST.run    음표의 세기와 악기 음량만 바꾼다
  *
  * 펄어비스와 무관한 비공식 도구다. 악보 파일의 형식은 BDO Music Composer(https://github.com/CocoaMist/BDO_Music_Composer,
@@ -42,7 +44,8 @@ const INST = [
   [2,'초보자용 리코더',36,83,[],'관'],
   [4,'초보자용 핸드드럼',60,79,[],'타악'],
   [5,'초보자용 심벌즈',60,71,[],'타악'],
-].map(([id,name,lo,hi,arts,fam]) => ({id,name,lo,hi,arts,fam,drum:fam==='타악'}));
+].map(([id,name,lo,hi,arts,fam]) => ({id,name,lo,hi,arts,fam,drum:fam==='타악',up:[17,16,18,11,39,20,24,28,32,7,6,8,1,2].includes(id)?12:0}));
+// up: 게임에서는 악보에 적힌 음보다 이만큼(반음) 높게 난다. 게임의 악기 소리로 재고, 피아노, 바이올린, 기타, 호른은 게임 녹화로 확인했다
 const BY_ID = new Map(INST.map(i => [i.id, i]));
 const inst = id => BY_ID.get(id);
 
@@ -291,9 +294,17 @@ function analyse(ev,ppq,names,warn,fmt){
 /* 게임 BPM(정수, 20~200)과 배수 : 240 BPM은 120으로 적고 음은 원래 속도 그대로 */
 function gameBpm(b){ let k=1; while(b/k>200) k*=2; while(b/k<20) k/=2; return {bpm:Math.max(20,Math.min(200,Math.round(b/k))),k}; }
 
-function bestShift(P,I){ // 음역 밖 음이 가장 적은 옥타브
-  let best=0,score=Infinity; for(const s of [0,12,-12,24,-24,36,-36]){ let out=0; for(const n of P.notes){ const p=n.n+s; if(p<I.lo||p>I.hi) out++; }
-    const c=out/P.notes.length+Math.abs(s)/12*0.08; if(c<score-1e-9){ score=c; best=s; } } return best; }
+/* 몇 옥타브 옮길지. 원곡 높이가 먼저이고, 두 가지 때만 옮긴다.
+ * 꺾임: 음역을 벗어난 음은 하나씩 옥타브를 접어 넣는데, 한 줄로 흐르는 가락에서 몇 음만 접으면 가락이 꺾인다. 그래서 가락은 2%만 벗어나도 파트를 통째로 옮긴다. 화음은 15%, 낮은 소리가 중요한 베이스는 30%부터.
+ * 묻힘: 악기가 그 높이를 작게밖에 못 내면 옮긴다(평균 3dB 넘게 모자랄 때). 게임의 플룻은 도4~미5가 다른 악기보다 8dB 작아 가락이 묻힌다 */
+function bestShift(notes,I,up=0){
+  const l=[...notes].sort((a,b)=>a.s-b.s), both=l.reduce((a,n,i)=>a+(i>0&&n.s<l[i-1].s+(l[i-1].e-l[i-1].s)*.5?1:0),0)/l.length, bend=.1/(I.fam==='저음'?.3:both>.2?.15:.02);
+  let best=0,score=Infinity; for(const s of [0,12,-12,24,-24,36,-36]){ let out=0,lack=0; for(const n of notes){ const p=n.n+s; if(p<I.lo||p>I.hi){ out++; continue; } const T=loudOf(I.id,n.a,p); if(T&&n.v>0) lack+=Math.max(0,HOPE+want(n.v)+up-T[127]); }
+    const c=(out*bend+lack*.033)/notes.length+Math.abs(s)/12*.1; if(c<score-1e-9){ score=c; best=s; } } return best; }
+/* 높이를 게임에 맞추지 않을 때: 음역 밖 음이 가장 적은 옥타브 */
+function roomShift(notes,I){
+  let best=0,score=Infinity; for(const s of [0,12,-12,24,-24,36,-36]){ let out=0; for(const n of notes){ const p=n.n+s; if(p<I.lo||p>I.hi) out++; }
+    const c=out/notes.length+Math.abs(s)/12*.08; if(c<score-1e-9){ score=c; best=s; } } return best; }
 
 /* 처음 고른 악기와 음량. 음량은 가장 큰 파트가 100이고, MIDI에 파트마다 음량이 적혀 있으면 나머지는 그 비율대로 작다(적혀 있지 않으면 모두 100) */
 function defaults(m,beginner){
@@ -308,16 +319,61 @@ function defaults(m,beginner){
 }
 const usedIds=ps=>[...new Set(ps.filter(p=>p.on).map(p=>p.id))];
 
-function limitFive(m,ps){ // 합주 인원 5명 이내 : 음이 적은 악기부터 같은 계열로 합친다
+/* 합주는 5명까지다. 악기가 더 많으면 소리가 비슷한 것끼리, 음이 적은 쪽을 많은 쪽으로 묶는다: 기타는 기타끼리, 하프와 팬드럼은 피아노로, 현악기와 관악기는 서로.
+ * 치면 사라지는 소리와 이어지는 소리는 되도록 섞지 않고, 베이스에는 다른 악기를 묶지 않는다. 묶인 파트에는 tied를 적는다 */
+const KIND=new Map([[[17,7,16,6,19],'건반'],[[10,36,37,38,0],'기타'],[[14,15],'베이스'],[[18,8],'활'],[[11,39,40,1,2],'관'],[[20,24,28,32],'신시']].flatMap(([l,k])=>l.map(i=>[i,k]))), HOLD=new Set(['활','관','신시']);
+function limitFive(m,ps){
   ps=ps.map(p=>({...p})); let guard=60;
-  while(usedIds(ps).length>5&&guard--){ const cnt=new Map(); ps.forEach((p,i)=>p.on&&cnt.set(p.id,(cnt.get(p.id)||0)+m.parts[i].notes.length));
-    const ids=[...cnt].sort((a,b)=>a[1]-b[1]).map(x=>x[0]).filter(i=>!inst(i).drum); const from=ids[0], F=inst(from); let to=null,bs=-1;
-    let ns=[]; ps.forEach((p,i)=>{ if(p.on&&p.id===from) ns=ns.concat(m.parts[i].notes); });
-    for(const t of ids.slice(1)){ const T=inst(t); let s=ns.filter(n=>n.n>=T.lo&&n.n<=T.hi).length/ns.length + (T.fam===F.fam?0.6:0) + (T.fam==='건반'?0.3:0) - (T.fam==='저음'&&F.fam!=='저음'?0.8:0); if(s>bs){ bs=s; to=t; } }
-    ps.forEach(p=>{ if(p.id===from){ p.id=to; const T=inst(to); p.art=T.arts.length?T.arts[0]:99; } }); }
+  while(usedIds(ps).length>5&&guard--){ const by=new Map(); ps.forEach((p,i)=>{ if(p.on&&!inst(p.id).drum) by.set(p.id,(by.get(p.id)||[]).concat(m.parts[i].notes)); }); let best=null;
+    for(const [f,ns] of by) for(const t of by.keys()){ if(t===f) continue; const F=KIND.get(f), T=KIND.get(t), I=inst(t), fit=ns.filter(n=>n.n>=I.lo&&n.n<=I.hi+I.up).length/ns.length;
+      const cost=ns.length*(F===T?.1:T==='베이스'?5:F!=='베이스'&&HOLD.has(F)===HOLD.has(T)?.6:T==='건반'?1:1.2)*(2-fit)*(ns.length>by.get(t).length?2:1); if(!best||cost<best.cost) best={cost,f,t}; }      // 적은 쪽을 많은 쪽에 묶는다
+    if(!best) break; ps.forEach(p=>{ if(p.on&&p.id===best.f){ p.id=best.t; p.tied=true; const T=inst(p.id); p.art=T.arts.length?T.arts[0]:99; } }); }
   return ps; }
 
-/* 변환. o = {name,author,ownerBytes,ps,solo,soloId,transpose,bpm,pedal,vel,grid,trim} */
+/* ───────── 셈여림 맞추기 : 원곡의 셈여림이 게임에서 그대로 나도록 세기를 고른다 ─────────
+ * 게임의 악기는 세기에 따라 고르게 커지지 않는다. 피아노는 99에서 100이 될 때 높은 음이 6~13dB, 드럼은 121에서 5~8dB 커지고, 옆 건반끼리도 크기가 다르다.
+ * 그래서 악기, 주법, 건반, 세기마다 잰 크기표(loudness.js의 LOUD)에서, 바라는 크기에 가장 가까운 세기를 찾아 적는다. 표가 없으면 세기를 그대로 둔다. */
+const SLOPE=32;      // 세기의 차이를 몇 dB로 볼지: "듣고 다듬기"가 들려주는 셈여림(세기의 1.6제곱)과 같다
+const RING={13:{58:1000,61:3500,62:3000},5:{60:3500,65:3500,71:3500}};      // 심벌은 음이 끝나면 1초 만에 사라진다. 끝까지 울리도록 길게 적는 시간(ms): 드럼 세트의 열린 하이햇, 크래시, 라이드와 초보자용 심벌즈
+const tables=new Map();
+/* 그 건반의 세기 1~127이 게임에서 나는 크기(dB). 나지 않는 건반이면 null */
+function loudOf(id,art,p){
+  const key=id*1e6+art*1e3+p; if(tables.has(key)) return tables.get(key);
+  let R=typeof LOUD==='undefined'?null:LOUD[id]?.[art], T=null; if(typeof R==='number') R=LOUD[id][R];
+  if(R){ const [[shape,floor],layers]=R, i=p-inst(id).lo, at=s=>{ const c=s.charCodeAt(i); return c>=35?(c-35)/2-56:NaN; }, curve=v=>20*Math.log10(Math.max(1e-4,floor+(1-floor)*(shape===1?Math.sin(v/127*Math.PI/2):shape===9?0:v/127)));
+    T=new Float64Array(128).fill(NaN); for(const [a,b,top,...more] of layers){ const X=[]; for(let j=0;j<more.length;j+=2) X.push([more[j],at(more[j+1])]); X.push([b,at(top)]);      // X: 세기 -> 크기. 사이는 잇고, 가장 여린 것보다 아래는 그대로
+      for(let v=a;v<=b;v++){ const k=X.findIndex(x=>v<=x[0]); T[v]=curve(v)+(k<1?X[0][1]:X[k-1][1]+(X[k][1]-X[k-1][1])*(v-X[k-1][0])/(X[k][0]-X[k-1][0])); } }
+    if(T.every(Number.isNaN)) T=null; }
+  tables.set(key,T); return T; }
+/* 크기가 t에 가장 가까운 세기 */
+function nearest(T,t){ let best=0,d=Infinity; for(let v=1;v<128;v++){ const e=Math.abs(T[v]-t); if(e<d){ d=e; best=v; } } return best; }
+/* 모든 악기가 한 기준을 함께 쓴다: 그 곡에서 센 축에 드는 음(위 5%의 경계)이 게임에서 HOPE dB로 나게 한다. 그래서 악기 사이의 균형은 MIDI에 적힌 그대로 남는다.
+ * 더 높이면 크게 나지만 그만큼 못 내는 음이 늘어 들쭉날쭉해지고, 낮추면 작아지기만 한다. 드럼은 종류마다 제 크기가 다르므로 종류마다 가장 센 소리에서 DROP만큼 낮춘 것이 기준이다.
+ * 처음 세기는 음마다 w에 남긴다 */
+const HOPE=-17, DROP=2, want=v=>SLOPE*Math.log10(Math.min(127,v)/127);
+/* 센 축에 드는 음이 127보다 작게 적힌 곡을 그만큼 올려 주는 dB */
+function lift(vs){ const l=vs.filter(v=>v>0).sort((a,b)=>a-b); return l.length?Math.min(6,-want(l[Math.floor((l.length-1)*.95)])):0; }
+function even(groups,up){
+  const seen=new Map();
+  for(const g of groups){ const drum=inst(g.id).drum; for(const n of g.notes){ n.w=n.v; const T=loudOf(g.id,n.a,n.p); if(!T) continue; const k=`${g.id}/${n.a}/${n.p}/${n.v}`; if(!seen.has(k)) seen.set(k,nearest(T,(drum?T[127]-DROP:HOPE)+want(n.v)+up)||n.v); n.v=seen.get(k); } } }
+
+/* even의 반대. 악보에 적힌 세기 v가 게임에서 나는 크기는 맞추기 전의 세기로 얼마인가. 게임의 악기가 아닌 소리로 들려줄 때 쓴다. 지나치게 커지지 않게 160에서 멈춘다 */
+function seems(id,a,p,v){ const T=loudOf(id,a,p); return T&&T[v]>-90?Math.min(160,127*10**((T[v]-(inst(id).drum?T[127]-DROP:HOPE))/SLOPE)):v; }
+
+/* ───────── 드럼의 크기 : 드럼이 나머지 악기보다 원곡에서와 같은 만큼 크게(작게) 나도록 드럼의 음량을 정한다 ─────────
+ * MIDI에는 드럼이 다른 악기에 견줘 얼마나 큰지가 적혀 있지 않다. 그래서 원곡의 나눈 소리에서 재어 둔 값(level.py, 드럼 - 나머지 dB)을 받아 쓴다.
+ * 게임에서 날 크기는 음마다의 크기(LOUD)에 울리는 길이(LAST)를 곱해 더한 에너지로 셈한다. 악보를 처음부터 끝까지 연주해서 잰 값과 1dB 안에서 맞는다 */
+function lasts(id,d){ const r=typeof LAST==='undefined'?null:LAST[id]; if(!r) return .4; const x=Math.max(0,Math.min(6,Math.log2(Math.max(1,d)/50))), i=Math.min(5,Math.floor(x)), y=(r[i]+(r[i+1]-r[i])*(x-i))/100; return d>3200&&r[6]>100?y*d/3200:y; }
+function drumShare(groups){ let drum=0,rest=0;
+  for(const g of groups){ const I=inst(g.id); if(!I) continue; let e=0; for(const n of g.notes){ const T=loudOf(g.id,n.a,n.p); if(T&&T[n.v]>-90) e+=10**(T[n.v]/10)*lasts(g.id,n.d); } e*=(g.volume/100)**2; if(I.drum) drum+=e; else rest+=e; }
+  return drum&&rest?10*Math.log10(drum/rest):null; }
+/* 원곡의 비율을 얼마나 따를지: 드럼이 -6dB보다 작은 곡은 그 아래를 절반만 따른다. 다 따르면 게임에서는 거의 묻힌다(사람이 만든 악보들도 -12dB보다 작은 것이 없었다) */
+const aim=l=>l<-6?l/2-3:l, FAINT=20;      // FAINT: 드럼의 음량을 이보다 낮추지는 않는다
+function setDrum(groups,to){ const now=drumShare(groups); if(now===null) return false; const k=10**((to-now)/20); for(const g of groups) if(inst(g.id)?.drum) g.volume=Math.max(FAINT,Math.min(100,Math.round(g.volume*k))); return true; }
+
+/* 변환. o = {name,author,ownerBytes,ps,solo,soloId,transpose,bpm,pedal,vel,grid,trim,oct,fit,drum,level}
+ * oct: 게임에서 한 옥타브 높게 나는 악기를 내려 적을지, fit: 셈여림을 게임에 맞출지, drum: 드럼의 크기를 원곡에 맞출지. 적지 않으면 맞춘다
+ * level: 원곡에서 드럼이 나머지보다 얼마나 큰지(dB). 모르면 적지 않는다. ps[i].hand: 음량을 직접 정한 파트. 드럼이 그러면 그 음량을 쓴다 */
 function convert(m,o){
   const warn=[]; const src=m.bpm, G=gameBpm(o.bpm||src);
   // 템포가 일정하면 게임 박자선에 정확히 맞춘다. 변하면 원곡 시간을 그대로 쓴다.
@@ -326,19 +382,19 @@ function convert(m,o){
   const beatMs=60000/G.bpm, bar=beatMs*(o.beat===6?3:o.beat||4);
   const off=o.trim?Math.floor((time(m.first)+1e-6)/bar)*bar:0;
   const step=o.grid?beatMs*4/o.grid:0;
-  const by=new Map(); let folded=0,lost=0,total=0; const perPart=[];
+  const by=new Map(), fit=o.fit!==false, oct=o.oct!==false, vs=x=>m.parts.flatMap((P,i)=>o.ps[i].on&&!P.drum===x?P.notes.map(n=>n.v*n.g):[]), more=fit&&(o.vel||'orig')==='orig'?lift(vs(true).length?vs(true):vs(false)):0; let folded=0,lost=0,total=0; const perPart=[];
   m.parts.forEach((P,i)=>{ const s=o.ps[i]; perPart[i]={folded:0,lost:0,shift:0}; if(!s.on) return; if(o.solo&&P.drum) return;
-    const id=o.solo?o.soloId:s.id, I=inst(id); const sh=I.drum||P.drum?0:(s.auto?bestShift({notes:P.notes.map(n=>({n:n.n+o.transpose}))},I):s.shift);
-    perPart[i].shift=sh; const art=o.solo?(I.arts.length?I.arts[0]:99):s.art;
+    const id=o.solo?o.soloId:s.id, I=inst(id), up=P.drum||!oct?0:I.up, art=o.solo?(I.arts.length?I.arts[0]:99):s.art; const sh=I.drum||P.drum?0:(s.auto?(oct?bestShift:roomShift)(P.notes.map(n=>({...n,a:art,v:n.v*n.g,n:n.n+o.transpose-up})),I,more):s.shift);      // sh: 원곡 높이에서 몇 반음 옮기는가
+    perPart[i].shift=sh;
     let g=by.get(id); if(!g) by.set(id,g={id,src:[]}); const vol=s.volume; const arr=[];
     for(const n of P.notes){ total++; let p;
       if(I.drum){ p=drumNote(n.n,id); if(p===null){ lost++; perPart[i].lost++; continue; } }
-      else { p=n.n+sh+(P.drum?0:o.transpose); if(p<I.lo||p>I.hi){ folded++; perPart[i].folded++; while(p<I.lo) p+=12; while(p>I.hi) p-=12; if(p<I.lo) p=I.lo; } }
+      else { p=n.n+sh-up+(P.drum?0:o.transpose); if(p<I.lo||p>I.hi){ folded++; perPart[i].folded++; while(p<I.lo) p+=12; while(p>I.hi) p-=12; if(p<I.lo) p=I.lo; } }
       let a=time(n.s)-off, endT=n.e; if(o.pedal&&!P.drum&&n.pe>n.e) endT=Math.min(n.pe,n.e+m.ppq*4);
       let d=time(endT)-time(n.s); if(step) a=Math.round(a/step)*step;
       let v=n.v*n.g; if(v<=0){ lost++; perPart[i].lost++; continue; }
       if(o.vel==='even') v=60+v*55/127; else if(o.vel==='flat') v=100;
-      arr.push({p,a:art,v,s:Math.max(0,a),d:I.drum?Math.min(d,200):d}); }
+      arr.push({p,a:art,v,s:Math.max(0,a),d:I.drum?(fit&&RING[id]?.[p])||Math.min(d,200):d,i}); }      // i: 어느 파트의 음인가. 화면이 파트마다 다른 색으로 그릴 때 쓴다
     g.src.push({vol,arr}); });
   const groups=[]; let dup=0;
   for(const g of [...by.values()].sort((a,b)=>a.id-b.id)){ const vol=g.src.reduce((a,x)=>x.arr.length?Math.max(a,x.vol):a,1); let ns=[];
@@ -350,13 +406,68 @@ function convert(m,o){
       if(q&&q.s+q.d>n.s) q.d=n.s-q.s-Math.min(1,(n.s-q.s)/4);
       last.set(n.p,n); out.push(n); }
     if(out.length) groups.push({id:g.id,volume:vol,notes:out}); }
+  if(fit) even(groups,more);
+  const drum=o.drum!==false&&typeof o.level==='number'&&!o.ps.some(s=>s.on&&s.hand&&inst(s.id).drum)&&setDrum(groups,aim(o.level));
   if(!groups.length) throw new Error('변환할 음이 없습니다. 파트를 하나 이상 켜 주세요');
   if(groups.length>5) warn.push(`악기가 ${groups.length}종입니다. 합주는 5명까지라 모두 연주할 수 없습니다`);
   for(const g of groups) if(g.notes.length>10000) warn.push(`${inst(g.id).name}: 음 ${g.notes.length.toLocaleString()}개로 작곡 창 한도 10,000개를 넘습니다`);
   const length=groups.reduce((a,g)=>g.notes.reduce((b,n)=>Math.max(b,n.s+n.d),a),0);
   const score={ownerBytes:o.ownerBytes,author:o.author||'MIDI',author2:o.author2||o.author||'MIDI',bpm:G.bpm,beat:o.beat||m.beat,groups};
-  return {score,warn,perPart,stats:{folded,lost,dup,total,notes:groups.reduce((a,g)=>a+g.notes.length,0),length,bpm:G.bpm,k:G.k}};
+  return {score,warn,perPart,drum,stats:{folded,lost,dup,total,notes:groups.reduce((a,g)=>a+g.notes.length,0),length,bpm:G.bpm,k:G.k}};
 }
+
+/* ───────── 이미 만든 악보를 게임에 맞추기 : 음의 높이와 세기, 심벌의 길이, 드럼의 음량만 다시 적는다 ─────────
+ * 악보에 적힌 음을 원곡의 음으로 보고 convert와 같은 방식으로 맞춘다. 작성 정보, 다른 악기의 음량, 효과 설정, 주법, 시각은 한 바이트도 건드리지 않는다.
+ * how = {oct, fit, kept, drum}. kept: 세기는 이미 맞춰 둔 악보라, 옮긴 음이 게임에서 전과 같은 크기로 나게만 고친다
+ * drum: false 그대로, 숫자 원곡에서 드럼이 나머지보다 얼마나 큰지(dB), true 원곡을 모름. 드럼의 음량이 다른 악기와 다르면 귀로 들으며 정해 둔 것으로 보고, 원곡 대신 그때의 비율을 지킨다
+ * -> {bytes, changed, rows:[{id, move: 옮긴 반음, stay: 한 옥타브 높게 나지만 내리지 않음, fold: 음역을 벗어나 따로 접은 음}], gone: 겹쳐서 합친 음, drum: {from, to: 드럼의 음량, hand: 정해 둔 비율을 지켰는가} 또는 null} */
+function rematch(u,how={}){
+  const was=decodeScore(u), p=ICE.decrypt(u.slice(4)), v=new DataView(p.buffer), from=HEAD+3; let o=from, gone=0;
+  const G=was.groups.map(g=>{ const c=v.getUint16(o,true), chunks=[]; o+=2; let i=0; for(let k=0;k<c;k++){ const n=v.getUint16(o+12,true), end=o+2+v.getUint16(o,true); chunks.push({head:p.slice(o,o+14),notes:g.notes.slice(i,i+n).map((x,j)=>({...x,raw:p.slice(o+14+j*20,o+34+j*20)})),rest:p.slice(o+14+n*20,end)}); i+=n; o=end; } return {id:g.id,chunks,notes:chunks.flatMap(x=>x.notes)}; });
+  const tail=p.slice(o), up=how.fit?lift(G.filter(g=>!inst(g.id)?.drum).flatMap(g=>g.notes.map(n=>n.v))):0, rows=[];
+  for(const g of G){ const I=inst(g.id); if(!I||!g.notes.length) continue; const row={id:g.id,move:0,stay:false,fold:0}; rows.push(row); let tidy=false; for(const n of g.notes) n.v0=n.v;
+    if(how.oct&&I.up){ row.move=bestShift(g.notes.map(n=>({n:n.p-I.up,a:n.a,v:n.v,s:n.s,e:n.s+n.d})),I,up)-I.up; row.stay=row.move>=0;
+      if(row.move) for(const n of g.notes){ const T=how.kept?loudOf(g.id,n.a,n.p):null; n.p+=row.move; if(n.p<I.lo||n.p>I.hi){ row.fold++; tidy=true; while(n.p<I.lo) n.p+=12; while(n.p>I.hi) n.p-=12; } const t=T&&loudOf(g.id,n.a,n.p); if(t) n.v=nearest(t,T[n.v])||n.v; } }
+    if(how.fit){ even([g],up); if(I.drum) for(const n of g.notes){ const r=RING[g.id]?.[n.p]; if(r>n.d){ n.d=r; tidy=true; } } }
+    // 접은 음이 다른 음과 겹치거나 길게 적은 심벌이 다음 심벌까지 이어지면 convert처럼 정리한다
+    if(tidy){ const last=new Map(); for(const n of [...g.notes].sort((a,b)=>a.s-b.s||a.p-b.p||b.d-a.d)){ const q=last.get(n.p); if(q&&n.s-q.s<8){ q.v=Math.max(q.v,n.v); q.d=Math.max(q.d,n.d); n.gone=true; gone++; continue; } if(q&&q.s+q.d>n.s) q.d=n.s-q.s-Math.min(1,(n.s-q.s)/4); last.set(n.p,n); } } }
+  let drum=null; const played=was.groups.filter(g=>inst(g.id)&&g.notes.length&&g.volume), D=played.filter(g=>inst(g.id).drum), top=Math.max(0,...played.filter(g=>!inst(g.id).drum).map(g=>g.volume)), hand=D.some(g=>g.volume!==top), to=how.drum===undefined||how.drum===false||!D.length||!top?null:hand?drumShare(was.groups):typeof how.drum==='number'?aim(how.drum):null;
+  if(to!==null){ const w=G.map((g,i)=>({id:g.id,volume:was.groups[i].volume,notes:g.notes.filter(n=>!n.gone)})); if(setDrum(w,to)){ w.forEach((g,i)=>{ if(inst(g.id)?.drum&&g.notes.length&&was.groups[i].volume) G[i].volume=g.volume; }); const k=G.findIndex(g=>g.volume!==undefined); drum={from:was.groups[k].volume,to:G[k].volume,hand}; } }
+  const out=[p.slice(0,from)], two=x=>Uint8Array.of(x&255,x>>8);
+  for(const g of G){ const l=g.chunks.filter(c=>!c.notes.length||c.notes.some(n=>!n.gone)); out.push(two(l.length));
+    for(const c of l){ const k=c.notes.filter(n=>!n.gone), h=c.head.slice(), size=12+k.length*20+c.rest.length; h.set(two(size),0); h.set(two(k.length),12); if(g.volume!==undefined) h[3]=g.volume; out.push(h); for(const n of k){ const b=n.raw.slice(), d=new DataView(b.buffer); b[0]=n.p; b[2]=n.v; b[3]=n.v2===n.v0?n.v:n.v2; if(n.d!==d.getFloat64(12,true)) d.setFloat64(12,n.d,true); out.push(b); } out.push(c.rest); } }
+  let end=tail; if(gone){ let k=tail.length; while(k>1&&!tail[k-1]) k--; end=tail.slice(0,k); } out.push(end);      // 끝의 빈 칸은 8바이트에 맞추느라 채운 것이다
+  const len=Math.ceil(out.reduce((a,x)=>a+x.length,0)/8)*8, q=new Uint8Array(len); let at=0; for(const x of out){ q.set(x,at); at+=x.length; }
+  const f=new Uint8Array(len+4); f.set(u.slice(0,4),0); f.set(ICE.encrypt(q),4);
+  // 저장하기 전 자가검사 : 다시 풀어서 바꾼 칸 말고는 모두 같은지, 바꾼 음이 뜻한 대로인지 본다
+  const b=decodeScore(f), same=(x,y,vol=x.volume)=>x.id===y.id&&y.volume===vol; let ok=p.slice(0,from).every((x,i)=>x===q[i])&&b.groups.length===G.length&&b.tail[0]===tail[0];
+  G.forEach((g,i)=>{ const h=b.groups[i], k=g.notes.filter(n=>!n.gone), I=inst(g.id); ok=ok&&same(was.groups[i],h,g.volume)&&h.notes.length===k.length&&k.every((n,j)=>{ const m=h.notes[j]; return m.p===n.p&&m.v===n.v&&m.a===n.a&&m.s===n.s&&m.d===n.d&&(n.v===n.v0||(n.v>=1&&n.v<=127))&&(!I||n.p===n.raw[0]||(n.p>=I.lo&&n.p<=I.hi)); }); });      // 원래부터 세기가 0인 음은 그대로 둔다
+  if(!ok) throw new Error('자가검사에 실패해 바꾸지 않았습니다');
+  return {bytes:f,changed:!sameBytes(u,f),rows,gone,drum}; }
+
+/* ───────── 어느 노래로 만든 악보인가 : 드럼을 친 때와 종류를 견준다 ─────────
+ * 곡 이름을 바꾼 악보도 찾는다. 변환해 둔 48곡과 악보 43개에서 제 노래는 0.84 이상, 다른 노래는 0.65 이하로 겹쳤다 */
+const SURE=.75, inTime=l=>l.sort((a,b)=>a[0]-b[0]);
+/* 드럼을 친 때(ms)와 드럼 세트의 건반. 악보(decodeScore)나 MIDI(parseMidi)에서 */
+const hitsOf=x=>inTime(x.groups?x.groups.filter(g=>g.id===13).flatMap(g=>g.notes.map(n=>[n.s,n.p])):x.parts.filter(P=>P.drum).flatMap(P=>P.notes.map(n=>[x.toMs(n.s),drumNote(n.n,13)])).filter(h=>h[1]!==null));
+/* 변환해 둔 노래들의 드럼: [{bpm, hits: [[ms, GM 건반], ...], ...}] -> 건반을 드럼 세트의 것으로 바꾼다. 드럼이 몇 번 없는 노래는 뺀다 */
+const drumList=l=>l.map(r=>({...r,hits:inTime(r.hits.map(([t,n])=>[t,drumNote(n,13)]).filter(h=>h[1]!==null))})).filter(r=>r.hits.length>=20);
+/* hits와 가장 많이 겹치는 노래. 못 찾으면 null. bpm: 악보의 빠르기. 게임의 BPM은 정수라 시각이 조금 늘거나 줄어 있다 */
+function whose(hits,songs,bpm){
+  if(hits.length<20) return null; const span=l=>l[l.length-1][0]-l[0][0], long=span(hits), step=Math.max(1,Math.floor(hits.length/120)), pick=hits.filter((x,i)=>i%step===0); let best=null, top=SURE;
+  for(const r of songs){ let f=bpm?r.bpm/bpm:1; while(f>Math.SQRT2) f/=2; while(f<Math.SQRT1_2) f*=2; const s=long/span(r.hits), close=k=>Math.abs(s/k-1)<.12; if(!close(f)&&!close(1)) continue;      // f: 노래의 시각에 곱할 값. 처음과 끝의 사이도 그만큼이어야 한다
+    for(const k of new Set([f,1,s].map(x=>+x.toFixed(6)))){ if(!close(k)) continue; const by=new Map(), V=new Uint16Array(12002); for(const [t,p] of r.hits){ if(!by.has(p)) by.set(p,[]); by.get(p).push(t*k); }
+      for(const [t,p] of pick) for(const y of by.get(p)||[]){ const q=Math.round((t-y)/10)+6000; if(q>0&&q<12001) V[q]++; }      // 시작이 얼마나 어긋났는지(1분까지) 음마다 표를 던져 가장 많은 것을 고른다
+      let most=0,off=0; for(let q=1;q<12001;q++){ const c=V[q-1]+V[q]+V[q+1]; if(c>most){ most=c; off=(q-6000)*10; } }
+      let hit=0; const seen=new Map(); for(const [t,p] of hits){ const l=by.get(p); if(!l) continue; let i=seen.get(p)||0; while(i<l.length&&l[i]+off<t-25) i++; if(i<l.length&&l[i]+off<=t+25){ hit++; i++; } seen.set(p,i); }
+      const like=2*hit/(hits.length+r.hits.length); if(like>top){ top=like; best=r; } } }
+  return best; }
+/* 악보의 음을 짧은 글로 간추린다. 게임에 맞춘 악보를 알아보는 데 쓴다: 이름이나 작성자를 바꿔도 같다 */
+function printOf(u){ let a=0x811c9dc5, b=5381; for(const g of decodeScore(u).groups) for(const n of g.notes) for(const x of [g.id,n.p,n.v,Math.round(n.s)&255]){ a=Math.imul(a^x,0x01000193)>>>0; b=(Math.imul(b,33)+x)>>>0; } return a.toString(36)+b.toString(36); }
+/* 세기를 이미 맞췄거나 게임에서 직접 만든 악보로 보이는가. 맞춘 악보는 소리가 바뀌는 경계의 세기에 음이 몰리고(대부분 26~80%), 직접 만든 악보는 세기가 거의 100이다.
+ * 이 변환기가 전에 만든 악보는 많아야 11%였다(변환해 둔 52곡) */
+const EDGE={17:[99,100,120,121],13:[99,100,120,121],10:[99,100,120,121],19:[59,60,99,100,120,121],16:[120,121],39:[70,71,110,111],40:[70,71,110,111]};
+function looksMade(u){ let n=0,k=0; for(const g of decodeScore(u).groups){ const E=EDGE[g.id]||[100]; for(const x of g.notes){ n++; if(E.includes(x.v)) k++; } } return n>0&&k/n>.17; }
 
 /* 저장 직전 자가검사 : 다시 풀어서 한 음씩 비교 */
 function build(score){
@@ -366,7 +477,7 @@ function build(score){
   if(!ok) throw new Error('자가검사에 실패해 저장하지 않았습니다'); return f; }
 
 function safeName(s){ s=s.normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g,' ').replace(/\s+/g,' ').trim().slice(0,60).replace(/[. ]+$/,''); if(!s||/^(con|prn|aux|nul|com\d|lpt\d|tempfile)$/i.test(s)) s='곡 '+(s||'이름 없음'); return s; }
-return {INST,inst,ARTS,GM_NAMES,ICE,encodeScore,decodeScore,decodeHeader,isBlank,fillAuthor,scoreInfo,ownerOf,editInfo,sameBytes,parseMidi,defaults,limitFive,usedIds,convert,build,safeName,gameBpm};
+return {INST,inst,ARTS,GM_NAMES,ICE,loudOf,encodeScore,decodeScore,decodeHeader,isBlank,fillAuthor,scoreInfo,ownerOf,editInfo,sameBytes,parseMidi,defaults,limitFive,usedIds,convert,build,rematch,printOf,looksMade,seems,drumShare,hitsOf,drumList,whose,safeName,gameBpm};
 })();
 
 /* 악보 세기 올리기 : (고른 악기의) 세기와 (선택 시) 음량 바이트만 바꾸고 나머지는 그대로 둔다 */

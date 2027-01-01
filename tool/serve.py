@@ -10,7 +10,7 @@
 '고친 내용' 폴더를 만들어 두면 확인 화면에서 고친 내용을 거기에 모은다(gather). 판정기를 채점하고 가르칠 때 쓰려고 둔 것이라 보통은 필요 없다.
 """
 import ctypes, filecmp, hashlib, http.server, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser
-import convert
+import convert, level
 from convert import PLACE, WET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,8 +23,9 @@ NOTE = os.path.join(tempfile.gettempdir(), f'song-to-midi-{KEY}.port')      # �
 IDLE = 180                  # 화면이 모두 닫히고 할 일도 없으면 이만큼(초) 뒤에 끈다
 PAGE = '_듣기.html'
 HIDE = {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}      # 부르는 프로그램마다 검은 창이 번쩍이지 않게
+PYTHON = next((p for p in [os.path.join(os.path.dirname(sys.executable), 'python.exe')] if os.path.exists(p)), sys.executable)      # 창 없이 켜졌을 때(pythonw)도 보통 파이썬으로 부른다
 SOUND = {'.mp3', '.wav', '.flac', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wma', '.aif', '.aiff', '.mp4', '.m4v', '.mkv', '.webm', '.mov', '.avi', '.wmv', '.flv', '.ts'}
-FILES = re.compile(r'/(midi|score|scoreui|sounds|sounds/\w+)\.js')      # 화면이 부르는 코드와 악기 소리
+FILES = re.compile(r'/(midi|loudness|score|scoreui|sounds|sounds/\w+)\.js')      # 화면이 부르는 코드와 악기 소리
 
 
 class Bad(Exception):
@@ -118,9 +119,8 @@ def take_in(name, stream, size):
 seen = {}
 
 
-def results():
-    """results 안의 변환한 곡들. 음 세기는 분포(세기마다 음의 수)로 보내고 화면이 셈한다"""
-    out = []
+def converted():
+    """results 안의 변환한 곡들을 차례로 준다: 음 정보(peek), 폴더, 화면 파일, 만든 때"""
     for base, dirs, files in os.walk(RESULTS):
         pages = [f for f in files if f.endswith(PAGE)]
         if len(pages) != 1:
@@ -134,10 +134,36 @@ def results():
             except (OSError, ValueError, KeyError):
                 seen[key] = None                       # 이 도구가 만든 것이 아니거나 망가진 파일
         if seen[key]:
-            folder = os.path.relpath(base, RESULTS)
-            kind = kind_of(folder)
-            out.append({**seen[key], 'folder': folder, 'page': pages[0], 'time': s.st_mtime, 'kind': kind, 'fast': kind == 'fast', 'fixed': os.path.exists(fixed_file(folder))})
+            yield seen[key], os.path.relpath(base, RESULTS), pages[0], s.st_mtime
+
+
+def results():
+    """변환한 곡의 목록. 음 세기는 분포(세기마다 음의 수)로 보내고 화면이 셈한다"""
+    out = []
+    for info, folder, page, made in converted():
+        kind = kind_of(folder)
+        out.append({**{k: v for k, v in info.items() if k != 'hits'}, 'folder': folder, 'page': page, 'time': made, 'kind': kind, 'fast': kind == 'fast', 'fixed': os.path.exists(fixed_file(folder))})
     return sorted(out, key=lambda r: -r['time'])
+
+
+def drums():
+    """변환한 곡마다 드럼을 친 때(ms)와 GM 건반. 새로 변환한 것부터. 악보 탭이 어느 노래로 만든 악보인지 찾을 때 쓴다(score.js의 whose)"""
+    return [{'folder': folder, 'name': info['name'], 'bpm': info['bpm'], 'hits': info['hits']} for info, folder, page, made in sorted(converted(), key=lambda r: -r[3])]
+
+
+def drum_level(folder):
+    """원곡에서 드럼이 나머지 악기보다 얼마나 큰지(dB). 처음 묻는 곡은 나눈 소리에서 잰다(3초쯤). 나눈 소리를 지웠으면 None"""
+    name = os.path.basename(inside(RESULTS, folder))
+    kind = kind_of(name)
+    song = name.removesuffix(PLACE[kind][1]).removesuffix(WET)
+    slow = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if os.name == 'nt' else {}
+    for k in sorted(PLACE, key=lambda k: k != kind):      # 이 방식으로 나눈 것이 없으면 다른 방식으로 나눈 것
+        work = os.path.join(STEMS, song, PLACE[k][0])
+        if level.read(work) is None and os.path.exists(os.path.join(work, '조각', 'drums.flac')):
+            subprocess.run([PYTHON, os.path.join(HERE, 'level.py'), work], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **slow)
+        if (got := level.read(work)) is not None:
+            return got
+    return None
 
 
 def peek(path):
@@ -153,7 +179,7 @@ def peek(path):
     vel = [0] * 128
     for v in [n[3] for n in d['notes']] + [n[2] for n in d['drums']]:
         vel[v] += 1
-    return {'name': d['title'], 'length': d['dur'], 'bpm': d['beat']['bpm'], 'notes': len(d['notes']), 'drums': len(d['drums']), 'vel': vel, 'loud': d.get('loud') or {'way': 'keep', 'skip': 0}, 'tool': d.get('tool'), 'wet': bool(d.get('wet')), 'parts': sorted({d['stems'][n[5]] for n in d['notes']})}
+    return {'name': d['title'], 'length': d['dur'], 'bpm': d['beat']['bpm'], 'notes': len(d['notes']), 'drums': len(d['drums']), 'hits': [[round(n[0] * 1000), n[1]] for n in d['drums']], 'vel': vel, 'loud': d.get('loud') or {'way': 'keep', 'skip': 0}, 'tool': d.get('tool'), 'wet': bool(d.get('wet')), 'parts': sorted({d['stems'][n[5]] for n in d['notes']})}
 
 
 def review(path):
@@ -329,8 +355,7 @@ class Desk:
             self.changed()
 
     def run(self, j):
-        python = os.path.join(os.path.dirname(sys.executable), 'python.exe')
-        cmd = [python if os.path.exists(python) else sys.executable, '-u', os.path.join(HERE, 'convert.py'), j['path'], '--json', '--quiet', '--loud', f"{j['way']}:{j['skip']}" if j['way'] == 'top' else j['way']]
+        cmd = [PYTHON, '-u', os.path.join(HERE, 'convert.py'), j['path'], '--json', '--quiet', '--loud', f"{j['way']}:{j['skip']}" if j['way'] == 'top' else j['way']]
         cmd += {'small': ['--small'], 'fast': ['--fast']}.get(j['kind'], []) + ['--no-drums'] * (not j['drums']) + ['--wet'] * j['wet']
         with tempfile.TemporaryFile() as err:
             p = self.proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=err, stdin=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace', cwd=ROOT, **HIDE)
@@ -454,6 +479,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.reply([{'file': f, 'name': song_name(f), 'length': length(os.path.join(SONGS, f))} for f in shelf()])
             elif path == '/api/results':
                 self.reply(results())
+            elif path == '/api/drums':
+                self.reply(drums())
             elif path.startswith('/results/'):
                 file = inside(RESULTS, path[len('/results/'):])
                 kind = {'.html': 'text/html; charset=utf-8', '.mid': 'audio/midi'}.get(os.path.splitext(file)[1].lower())
@@ -537,6 +564,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 desk.rev += 1
                 desk.changed()
                 return self.reply(told)
+            elif url.path == '/api/level':
+                return self.reply({'drums': drum_level(d['folder'])})
             elif url.path == '/api/open':
                 path = inside(RESULTS, d.get('folder', ''))
                 mids = [f for f in os.listdir(path) if f.endswith('_합주5.mid')]
