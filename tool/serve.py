@@ -6,22 +6,26 @@
 
 브라우저의 HTML은 그래픽카드 프로그램을 스스로 켤 수 없어서 이 서버가 사이를 잇는다.
 이 컴퓨터(127.0.0.1)에서만 열리고, 화면을 모두 닫고 할 일이 없으면 몇 분 뒤 저절로 꺼진다.
-실제 변환은 convert.py가, 음 세기 바꾸기는 write.js가 한다. 검은사막 악보를 만들고 고치는 탭은 서버 없이 브라우저 안에서 다 한다.
+실제 변환은 convert.py가, 음 세기 바꾸기는 write.js가 한다. 검은사막 악보를 만들고 고치는 셈은 브라우저가 하고, 이 서버는 게임의 Music 폴더를 읽고 써 준다.
+화면의 설정과 곡마다 고른 것은 '설정.json'에, 확인 화면에서 고친 음은 결과 폴더의 '고친 음.json'에 적는다. 브라우저에만 두면 주소(포트)나 브라우저가 바뀔 때 잃어버린다.
 '고친 내용' 폴더를 만들어 두면 확인 화면에서 고친 내용을 거기에 모은다(gather). 판정기를 채점하고 가르칠 때 쓰려고 둔 것이라 보통은 필요 없다.
 """
-import ctypes, filecmp, hashlib, http.server, importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, webbrowser
+import array, ctypes, filecmp, hashlib, http.server, importlib.util, io, json, math, os, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, wave, webbrowser
+from ctypes import wintypes
 import convert, level
 from convert import PLACE, WET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SONGS, RESULTS, STEMS, FIXED = (os.path.join(ROOT, d) for d in ('자료', 'results', 'stems', '고친 내용'))
+SONGS, RESULTS, STEMS, FIXED, KEPT, BEFORE = (os.path.join(ROOT, d) for d in ('자료', 'results', 'stems', '고친 내용', '설정.json', '바꾸기 전 악보'))
 PORTS = range(47815, 47825)
 KEY = hashlib.sha1(os.path.normcase(ROOT).encode()).hexdigest()[:8]
 LOG = os.path.join(tempfile.gettempdir(), f'song-to-midi-{KEY}.log')
 NOTE = os.path.join(tempfile.gettempdir(), f'song-to-midi-{KEY}.port')      # 켜져 있는 서버의 포트 번호
 IDLE = 180                  # 화면이 모두 닫히고 할 일도 없으면 이만큼(초) 뒤에 끈다
+MOST = 3                    # 바뀌는 것을 이어서 받아 보는 화면의 수. 브라우저는 한 프로그램에 여섯 줄만 이어 주므로, 화면을 여럿 열어 두어도 악보를 읽고 쓸 줄이 남게 한다
 PAGE = '_듣기.html'
+MENDED = '고친 음.json'      # 결과 폴더마다 하나. 확인 화면에서 고친 것
 HIDE = {'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}      # 부르는 프로그램마다 검은 창이 번쩍이지 않게
 PYTHON = next((p for p in [os.path.join(os.path.dirname(sys.executable), 'python.exe')] if os.path.exists(p)), sys.executable)      # 창 없이 켜졌을 때(pythonw)도 보통 파이썬으로 부른다
 SOUND = {'.mp3', '.wav', '.flac', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.wma', '.aif', '.aiff', '.mp4', '.m4v', '.mkv', '.webm', '.mov', '.avi', '.wmv', '.flv', '.ts'}
@@ -41,6 +45,13 @@ def have():
 def kind_of(folder):
     """결과 폴더의 이름으로 어느 방식인지: big 정밀하게, small 보통으로, fast 빠르게"""
     return next((k for k, (_, tail) in PLACE.items() if tail and folder.endswith(tail)), 'big')
+
+
+def source_of(folder):
+    """결과 폴더가 어느 노래를 어느 방식으로 나눈 소리로 만든 것인지: (노래 이름, 방식)"""
+    name = re.split(r'[\\/]', folder.rstrip('\\/'))[-1]
+    kind = kind_of(name)
+    return name.removesuffix(PLACE[kind][1]).removesuffix(WET), kind
 
 
 # ---------- 노래 파일 ----------
@@ -119,30 +130,35 @@ def take_in(name, stream, size):
 seen = {}
 
 
+def known(path):
+    """확인 화면의 음 정보(peek)와 만든 때. 바뀌지 않은 파일은 다시 읽지 않는다"""
+    s = os.stat(path)
+    key = path, s.st_size, s.st_mtime_ns
+    if key not in seen:
+        try:
+            seen[key] = peek(path)
+        except (OSError, ValueError, KeyError):
+            seen[key] = None                           # 이 도구가 만든 것이 아니거나 망가진 파일
+    return seen[key], s.st_mtime
+
+
 def converted():
     """results 안의 변환한 곡들을 차례로 준다: 음 정보(peek), 폴더, 화면 파일, 만든 때"""
     for base, dirs, files in os.walk(RESULTS):
         pages = [f for f in files if f.endswith(PAGE)]
         if len(pages) != 1:
             continue
-        path = os.path.join(base, pages[0])
-        s = os.stat(path)
-        key = path, s.st_size, s.st_mtime_ns
-        if key not in seen:
-            try:
-                seen[key] = peek(path)
-            except (OSError, ValueError, KeyError):
-                seen[key] = None                       # 이 도구가 만든 것이 아니거나 망가진 파일
-        if seen[key]:
-            yield seen[key], os.path.relpath(base, RESULTS), pages[0], s.st_mtime
+        info, made = known(os.path.join(base, pages[0]))
+        if info:
+            yield info, os.path.relpath(base, RESULTS), pages[0], made
 
 
 def results():
     """변환한 곡의 목록. 음 세기는 분포(세기마다 음의 수)로 보내고 화면이 셈한다"""
     out = []
     for info, folder, page, made in converted():
-        kind = kind_of(folder)
-        out.append({**{k: v for k, v in info.items() if k != 'hits'}, 'folder': folder, 'page': page, 'time': made, 'kind': kind, 'fast': kind == 'fast', 'fixed': os.path.exists(fixed_file(folder))})
+        kind, fix = kind_of(folder), mended(os.path.join(RESULTS, folder), info['mark'])
+        out.append({**{k: v for k, v in info.items() if k not in ('hits', 'mark')}, 'folder': folder, 'page': page, 'time': made, 'kind': kind, 'fast': kind == 'fast', 'fixed': fix['said'] if fix else ''})
     return sorted(out, key=lambda r: -r['time'])
 
 
@@ -153,9 +169,7 @@ def drums():
 
 def drum_level(folder):
     """원곡에서 드럼이 나머지 악기보다 얼마나 큰지(dB). 처음 묻는 곡은 나눈 소리에서 잰다(3초쯤). 나눈 소리를 지웠으면 None"""
-    name = os.path.basename(inside(RESULTS, folder))
-    kind = kind_of(name)
-    song = name.removesuffix(PLACE[kind][1]).removesuffix(WET)
+    song, kind = source_of(inside(RESULTS, folder))
     slow = {'creationflags': subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if os.name == 'nt' else {}
     for k in sorted(PLACE, key=lambda k: k != kind):      # 이 방식으로 나눈 것이 없으면 다른 방식으로 나눈 것
         work = os.path.join(STEMS, song, PLACE[k][0])
@@ -164,6 +178,45 @@ def drum_level(folder):
         if (got := level.read(work)) is not None:
             return got
     return None
+
+
+# ---------- 변환한 곡 지우기 ----------
+class FileOp(ctypes.Structure):
+    _fields_ = [('hwnd', wintypes.HWND), ('what', wintypes.UINT), ('source', ctypes.c_void_p), ('to', ctypes.c_void_p), ('flags', wintypes.WORD), ('aborted', wintypes.BOOL), ('names', ctypes.c_void_p), ('title', wintypes.LPCWSTR)]
+
+
+def to_bin(paths):
+    """파일과 폴더를 휴지통으로 옮긴다. 휴지통에 들어가지 않는 것은 윈도우가 먼저 묻는다"""
+    names = ctypes.create_unicode_buffer('\0'.join(map(os.path.abspath, paths)) + '\0\0')
+    op = FileOp(what=3, source=ctypes.addressof(names), flags=0x0040 | 0x0010 | 0x0004 | 0x4000)      # 3: 지우기. 되살릴 수 있게, 묻지 않고, 진행 창 없이, 아주 지워질 때만 묻기
+    if ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op)) or op.aborted or any(map(os.path.exists, paths)):
+        raise Bad('휴지통으로 옮기지 못했습니다. 다른 프로그램에서 열어 둔 파일이 있는지 확인해 주세요.')
+
+
+def erase(folders, busy):
+    """
+    변환한 곡을 지운다: 결과 폴더와, 남은 결과가 쓰지 않는 나눈 소리를 휴지통으로 옮긴다. 노래 파일과 만든 악보는 건드리지 않는다
+      busy  변환하고 있거나 기다리는 (노래 이름, 방식)들. 이 곡의 나눈 소리는 지우지 않는다
+    """
+    there = {folder for _, folder, _, _ in converted()} - {'.'}      # 이 도구가 만든 결과만
+    if not isinstance(folders, list) or not folders or not set(folders) <= there:
+        raise Bad('지울 곡을 찾지 못했습니다. 이미 지웠거나 옮겼을 수 있습니다.')
+    left = there - set(folders)
+    if any(f.startswith(g + os.sep) for f in left for g in folders):
+        raise Bad('이 폴더 안에 다른 곡도 들어 있어 지우지 않았습니다.')
+    gone = [inside(RESULTS, f) for f in folders]
+    used, other = {source_of(f) for f in left} | busy, {sub for sub, _ in PLACE.values() if sub}
+    for song, kind in {source_of(f) for f in folders} - used:
+        work = os.path.normpath(os.path.join(STEMS, song, PLACE[kind][0]))
+        if not (os.path.isdir(work) and os.path.realpath(work).startswith(os.path.realpath(STEMS) + os.sep)):
+            continue
+        keep = other & set(os.listdir(work)) if kind == 'big' else set()      # 정밀한 것은 노래 폴더 바로 아래에 있고, 다른 방식은 그 안의 폴더에 있다
+        gone += [os.path.join(work, f) for f in os.listdir(work) if f not in keep] if keep else [work]
+    to_bin(gone)
+    for root, path in [(RESULTS, os.path.dirname(os.path.join(RESULTS, f))) for f in folders] + [(STEMS, os.path.join(STEMS, source_of(f)[0])) for f in folders]:      # 비게 된 바깥 폴더도 치운다
+        while os.path.normpath(path) != os.path.normpath(root) and os.path.isdir(path) and not os.listdir(path):
+            os.rmdir(path)
+            path = os.path.dirname(path)
 
 
 def peek(path):
@@ -179,7 +232,7 @@ def peek(path):
     vel = [0] * 128
     for v in [n[3] for n in d['notes']] + [n[2] for n in d['drums']]:
         vel[v] += 1
-    return {'name': d['title'], 'length': d['dur'], 'bpm': d['beat']['bpm'], 'notes': len(d['notes']), 'drums': len(d['drums']), 'hits': [[round(n[0] * 1000), n[1]] for n in d['drums']], 'vel': vel, 'loud': d.get('loud') or {'way': 'keep', 'skip': 0}, 'tool': d.get('tool'), 'wet': bool(d.get('wet')), 'parts': sorted({d['stems'][n[5]] for n in d['notes']})}
+    return {'name': d['title'], 'length': d['dur'], 'bpm': d['beat']['bpm'], 'notes': len(d['notes']), 'drums': len(d['drums']), 'hits': [[round(n[0] * 1000), n[1]] for n in d['drums']], 'vel': vel, 'loud': d.get('loud') or {'way': 'keep', 'skip': 0}, 'tool': d.get('tool'), 'wet': bool(d.get('wet')), 'parts': sorted({d['stems'][n[5]] for n in d['notes']}), 'mark': hashlib.sha1(json.dumps([d['notes'], d['drums']]).encode()).hexdigest()[:16]}
 
 
 def review(path):
@@ -192,6 +245,8 @@ def review(path):
     except IndexError:
         return old.encode()                              # 이 도구가 만든 화면이 아니면 그대로
     fill['<!--TITLE-->'] = re.sub('[<>&]', ' ', os.path.basename(path)[:-len(PAGE)])
+    info = known(path)[0]
+    fill['/*FIX*/'] = inlay({'mark': info['mark'], 'fix': mended(os.path.dirname(path), info['mark'])}) if info else 'null'
     for mark, code in (('/*MIDI*/', 'midi.js'), ('/*SOUND*/', 'sounds.js')):
         with open(os.path.join(HERE, code), encoding='utf-8') as f:
             fill[mark] = f.read()
@@ -211,6 +266,122 @@ def resave(folder, loud):
     r = subprocess.run(['node', os.path.join(HERE, 'write.js'), path, way, str(skip)], capture_output=True, text=True, encoding='utf-8', errors='replace', **HIDE)
     if r.returncode:
         raise Bad('저장하지 못했습니다. ' + r.stderr.strip()[-300:])
+
+
+# ---------- 화면이 기억할 것 ----------
+keeping = threading.RLock()
+
+
+def inlay(d):
+    """화면 속에 끼워 넣을 글. 안에 </script>가 있어도 화면이 깨지지 않게 한다"""
+    return json.dumps(d, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
+
+
+def write_json(path, d):
+    """쓰다 멈춰도 반쪽 파일이 남지 않게 이름을 나중에 바꾼다"""
+    with open(path + '.part', 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+    os.replace(path + '.part', path)
+
+
+def memo(new=None):
+    """화면의 설정과 곡마다 고른 것(이름 -> 글). new를 주면 더하고, 값이 None인 것은 지운다"""
+    with keeping:
+        try:
+            with open(KEPT, encoding='utf-8') as f:
+                d = {k: v for k, v in json.load(f).items() if isinstance(v, str)}
+        except FileNotFoundError:
+            d = {}
+        except (ValueError, AttributeError):
+            os.replace(KEPT, KEPT + '.못 읽음')          # 손으로 고치다 망가진 파일. 덮어쓰지 않고 옆에 둔다
+            d = {}
+        if new:
+            for k, v in new.items():
+                if not isinstance(k, str) or not isinstance(v, (str, type(None))):
+                    raise ValueError
+                d.pop(k, None)                           # 마지막에 쓴 것이 맨 뒤에 오게
+                if v is not None:
+                    d[k] = v
+            write_json(KEPT, d)
+        return d
+
+
+# ---------- 고친 음: 확인 화면에서 고친 것을 결과와 함께 둔다 ----------
+def mended(path, mark):
+    """
+    결과 폴더에 적어 둔 고친 음. 없거나, 그 뒤에 다시 변환해서 음이 달라졌으면(mark가 다르면) None.
+      notes [번호, 뺐는가, 악기], muted 끈 악기, less 확신이 낮은 음을 몇 % 뺐는가, said 목록에 보여 줄 말, id와 time은 화면이 쓴다
+    """
+    try:
+        with open(os.path.join(path, MENDED), encoding='utf-8') as f:
+            d = json.load(f)
+        return d['fix'] if d['mark'] == mark and isinstance(d['fix']['said'], str) else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def mend(folder, mark, fix):
+    """고친 음을 적는다. 모두 되돌려서 남은 것이 없으면 지운다. 곡 목록에 보이는 말이 달라졌는지 알려 준다"""
+    path = inside(RESULTS, folder)
+    pages = [f for f in os.listdir(path) if f.endswith(PAGE)]
+    info = known(os.path.join(path, pages[0]))[0] if len(pages) == 1 else None
+    if not info:
+        raise Bad('이 곡의 결과를 찾지 못했습니다. 옮겼거나 지웠을 수 있습니다.')
+    if info['mark'] != mark:
+        raise Bad('이 화면을 연 뒤에 다시 변환한 곡입니다. 화면을 새로 고친 뒤에 고쳐 주세요.')
+    fix = {k: fix[k] for k in ('id', 'notes', 'muted', 'less', 'said', 'time')}
+    if not all(isinstance(n, list) and len(n) == 3 for n in fix['notes']) or not isinstance(fix['muted'], list) or not isinstance(fix['said'], str):
+        raise ValueError
+    with keeping:
+        was = mended(path, mark)
+        if fix['notes'] or fix['muted'] or fix['less']:
+            write_json(os.path.join(path, MENDED), {'mark': mark, 'fix': fix})
+        elif was:
+            os.remove(os.path.join(path, MENDED))
+            fix['said'] = ''
+    return (was['said'] if was else '') != fix['said']
+
+
+# ---------- 게임의 Music 폴더 ----------
+SCORE = b'\x09\0\0\0'      # 악보 파일은 이렇게 시작한다
+
+
+def music():
+    """게임이 악보를 두는 폴더. 게임을 설치하지 않아 없으면 None"""
+    docs = ctypes.create_unicode_buffer(260)
+    if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, docs):      # 5: 문서. 다른 곳으로 옮겨 둔 것도 찾는다
+        return None
+    path = os.path.join(docs.value, 'Black Desert', 'Music')
+    return path if os.path.isdir(path) else None
+
+
+def score_path(name, there=False):
+    """Music 폴더 안의 악보 파일. 다른 폴더를 가리키는 이름은 막는다. there: 이미 있는 악보여야 한다"""
+    home = music()
+    if not home:
+        raise Bad('게임의 Music 폴더를 찾지 못했습니다.')
+    if not isinstance(name, str) or not 0 < len(name) <= 120 or re.search(r'[<>:"/\\|?*\x00-\x1f]', name) or name != name.strip(' ').rstrip('.'):
+        raise Bad('악보 이름에 쓸 수 없는 글자가 있습니다.')
+    path = os.path.join(home, name)
+    if os.path.isdir(path):
+        raise Bad(f'{name}: 같은 이름의 폴더가 있습니다.')
+    if os.path.exists(path):
+        with open(path, 'rb') as f:
+            if f.read(4) != SCORE:
+                raise Bad(f'{name}: 악보가 아닌 파일이라 건드리지 않습니다.')
+    elif there:
+        raise Bad(f'{name}: Music 폴더에 없는 악보입니다.')
+    return path
+
+
+def set_aside(path):
+    """바꾸거나 지우기 전의 악보를 '바꾸기 전 악보' 폴더에 남겨 둔다. 한꺼번에 바꾼 것은 한 폴더에 모인다"""
+    if os.path.exists(path):
+        home = os.path.join(BEFORE, time.strftime('%Y-%m-%d %H시 %M분'))
+        os.makedirs(home, exist_ok=True)
+        to = os.path.join(home, os.path.basename(path))
+        if not os.path.exists(to):
+            shutil.copy2(path, to)
 
 
 # ---------- 고친 내용 모으기 ----------
@@ -235,9 +406,8 @@ def gather(folder, record):
     path, rows = fixed_file(folder), record['notes']
     if not all(isinstance(n, list) and len(n) == 9 for n in rows):
         raise ValueError
-    name, edits = os.path.basename(path)[:-5], sum(n[6] != n[7] or n[5] != n[8] for n in rows)
-    kind = kind_of(name)
-    song = name.removesuffix(PLACE[kind][1]).removesuffix(WET)
+    edits = sum(n[6] != n[7] or n[5] != n[8] for n in rows)
+    song, kind = source_of(os.path.basename(path)[:-5])
     try:
         with open(os.path.join(STEMS, song, PLACE[kind][0], '정보.json'), encoding='utf-8') as f:
             info = json.load(f)
@@ -266,13 +436,39 @@ def gather(folder, record):
     return {'edits': edits, 'gone': gone and not edits, 'songs': songs}
 
 
+# ---------- 끝나면 알리는 소리 ----------
+def chime(good=True):
+    """변환이 끝났다고 짧은 소리로 알린다(잘 끝나면 올라가고, 못 했으면 내려간다). 게임하는 동안에는 화면이 보이지 않는다"""
+    import winsound
+    rate, out = 44100, [0.] * 48510
+    for k, hz in enumerate((659.3, 987.8) if good else (523.3, 392.)):
+        at = k * 7500
+        for i in range(len(out) - at):
+            t = i / rate
+            out[at + i] += min(1, t / .004) * math.exp(-t / .28) * sum(a * math.sin(2 * math.pi * hz * m * t) for m, a in ((1, .24), (2, .07), (3, .03)))
+    with io.BytesIO() as f:
+        with wave.open(f, 'wb') as w:
+            w.setparams((1, 2, rate, 0, 'NONE', ''))
+            w.writeframes(array.array('h', (round(32000 * max(-1, min(1, v * min(1, (len(out) - i) / 4000)))) for i, v in enumerate(out))).tobytes())
+        winsound.PlaySound(f.getvalue(), winsound.SND_MEMORY)
+
+
+def ring(good=True):
+    """화면에서 "끝나면 소리로 알리기"를 끄지 않았으면 알린다"""
+    try:
+        if json.loads(memo().get('song-to-midi') or '{}').get('ring') is not False:
+            threading.Thread(target=chime, args=(good,), daemon=True).start()
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
 # ---------- 변환 줄 세우기 ----------
 class Desk:
     """화면에 보여 줄 모든 것. 바뀔 때마다 no를 올리고 기다리던 화면들을 깨운다"""
 
     def __init__(self):
         self.cond, self.no, self.rev = threading.Condition(threading.RLock()), 0, 0
-        self.tray, self.jobs, self.pages, self.left = [], [], 0, time.time()      # left: 마지막 화면이 닫힌 때
+        self.tray, self.jobs, self.pages, self.left = [], [], [], time.time()      # pages: 이어져 있는 화면들(먼저 연 것부터), left: 마지막 화면이 닫힌 때
         self.next, self.proc, self.last = 1, None, None      # last: 방금 끝난 일. 화면이 한 번 알린다
 
     def changed(self):
@@ -282,7 +478,7 @@ class Desk:
 
     def view(self):
         with self.cond:
-            return {'now': time.time(), 'kinds': list(PLACE), 'wet': True, 'have': have(), 'gather': os.path.isdir(FIXED), 'rev': self.rev, 'last': self.last, 'tray': self.tray, 'jobs': [{k: v for k, v in j.items() if k != 'path'} for j in self.jobs]}
+            return {'now': time.time(), 'kinds': list(PLACE), 'wet': True, 'can': ['erase', 'ring'], 'have': have(), 'gather': os.path.isdir(FIXED), 'rev': self.rev, 'last': self.last, 'tray': self.tray, 'jobs': [{k: v for k, v in j.items() if k != 'path'} for j in self.jobs]}
 
     def put(self, name):
         path = inside(SONGS, name)
@@ -353,6 +549,8 @@ class Desk:
                     self.jobs.remove(j)
                 self.rev += 1
             self.changed()
+            if j['state'] != 'cancel':
+                ring(j['state'] == 'done')
 
     def run(self, j):
         cmd = [PYTHON, '-u', os.path.join(HERE, 'convert.py'), j['path'], '--json', '--quiet', '--loud', f"{j['way']}:{j['skip']}" if j['way'] == 'top' else j['way']]
@@ -461,8 +659,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.reply({'bad': '이 주소로는 열 수 없습니다.'}, code=403)
         try:
             if path == '/':
-                with open(os.path.join(HERE, 'app.html'), 'rb') as f:
-                    self.reply(f.read(), 'text/html; charset=utf-8')
+                try:
+                    kept = {'memo': memo(), 'at': os.path.getmtime(KEPT) * 1000 if os.path.exists(KEPT) else 0}
+                except OSError:
+                    kept = {}                                # 읽지 못하면 화면이 브라우저에 적어 둔 것을 쓴다
+                home = music()
+                with open(os.path.join(HERE, 'app.html'), encoding='utf-8') as f:
+                    self.reply(f.read().replace('/*KEPT*/', inlay({**kept, 'music': home and os.path.basename(home)}), 1).encode(), 'text/html; charset=utf-8')
             elif FILES.fullmatch(path):
                 with open(inside(HERE, path[1:]), 'rb') as f:
                     self.reply(f.read(), 'text/javascript; charset=utf-8')
@@ -481,6 +684,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self.reply(results())
             elif path == '/api/drums':
                 self.reply(drums())
+            elif path == '/api/music':
+                home = music()
+                self.reply([[f.name, f.stat().st_mtime] for f in os.scandir(home) if f.is_file()] if home else [])
+            elif path.startswith('/music/'):
+                try:
+                    with open(score_path(path[len('/music/'):]), 'rb') as f:
+                        self.reply(f.read(), 'application/octet-stream')
+                except FileNotFoundError:
+                    self.reply({'bad': '없는 악보입니다.'}, code=404)
             elif path.startswith('/results/'):
                 file = inside(RESULTS, path[len('/results/'):])
                 kind = {'.html': 'text/html; charset=utf-8', '.mid': 'audio/midi'}.get(os.path.splitext(file)[1].lower())
@@ -493,26 +705,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
             else:
                 self.reply({'bad': '없는 주소입니다.'}, code=404)
         except Bad as e:
-            self.reply({'bad': str(e)}, code=404)
+            self.reply({'bad': str(e)}, code=400 if path.startswith('/music/') else 404)
         except (ConnectionError, TimeoutError):
             pass
 
     def live(self):
-        """바뀔 때마다 지금 모습을 화면에 보낸다. 연결이 끊기면 화면이 닫힌 것이다"""
+        """바뀔 때마다 지금 모습을 화면에 보낸다. 연결이 끊기면 화면이 닫힌 것이다. 이어진 화면이 MOST보다 많으면 먼저 연 것은 쉬게 한다. 그 화면은 다시 보일 때 이어진다"""
         self.send_response(200)
         for k, v in {'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'Connection': 'close'}.items():
             self.send_header(k, v)
         self.end_headers()
         self.close_connection = True
-        desk = self.desk
+        desk, me = self.desk, object()
+        extra = lambda: desk.pages.index(me) < len(desk.pages) - MOST
         with desk.cond:
-            desk.pages += 1
+            desk.pages.append(me)
+            desk.cond.notify_all()
         try:
             told = -1
             while True:
                 with desk.cond:
-                    if desk.no == told:
+                    if desk.no == told and not extra():
                         desk.cond.wait(15)
+                    if extra():
+                        self.wfile.write(b'event: rest\ndata: 1\n\n')
+                        break
                     fresh, told = desk.no != told, desk.no
                 self.wfile.write(b'data: ' + json.dumps(desk.view(), ensure_ascii=False).encode() + b'\n\n' if fresh else b': \n\n')
                 self.wfile.flush()
@@ -521,7 +738,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pass
         finally:
             with desk.cond:
-                desk.pages -= 1
+                desk.pages.remove(me)
                 desk.left = time.time()
 
     def do_POST(self):
@@ -538,6 +755,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise
                 desk.put(file)
                 return self.reply({'file': file})
+            if url.path == '/api/score':                     # 악보 한 개를 Music 폴더에 쓴다. 같은 이름이 있으면 바꾼다
+                body = self.rfile.read(size) if 4 < size < 1 << 24 else b''
+                self.close_connection = not body
+                if body[:4] != SCORE:
+                    raise Bad('검은사막 악보가 아닙니다.')
+                path = score_path(urllib.parse.parse_qs(url.query).get('name', [''])[0])
+                set_aside(path)
+                with open(path, 'wb') as f:
+                    f.write(body)
+                return self.reply({})
             if size > (1 << 24 if url.path == '/api/fixed' else 1 << 20):      # 고친 내용에는 그 곡의 음이 모두 들어 있다(5천 음에 0.3MB)
                 self.close_connection = True
                 raise ValueError
@@ -564,6 +791,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 desk.rev += 1
                 desk.changed()
                 return self.reply(told)
+            elif url.path == '/api/mend':
+                if mend(d['folder'], d['mark'], d['fix']):
+                    desk.rev += 1
+                    desk.changed()
+            elif url.path == '/api/memo':
+                memo(d)
+            elif url.path == '/api/unscore':
+                path = score_path(d['name'], there=True)
+                set_aside(path)
+                os.remove(path)
+            elif url.path == '/api/ring':
+                threading.Thread(target=chime, daemon=True).start()
+            elif url.path == '/api/erase':
+                with desk.cond:
+                    erase(d['folders'], {(j['name'], j['kind']) for j in desk.jobs})
+                    desk.rev += 1
+                desk.changed()
             elif url.path == '/api/level':
                 return self.reply({'drums': drum_level(d['folder'])})
             elif url.path == '/api/open':

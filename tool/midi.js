@@ -5,6 +5,8 @@
  *   Midi.each(notes, drums)   악기마다 한 트랙
  *   Midi.band(notes, drums)   검은사막 합주용: 악기 5종 안으로 묶은 것
  *   Midi.boost(notes, how)    음 세기 키우기
+ *   Midi.spread(D, MORE)      확인 화면에 담아 둔 음을 목록으로 편다
+ *   Midi.mend(D, MORE, fix)   거기에 고친 것을 넣어, 저장할 음과 드럼을 준다
  *   Midi.file(tracks, beat, title) -> Uint8Array
  *
  * 음표는 { a, b (시작과 끝, 초), key, vel, stem }.
@@ -96,6 +98,33 @@ const Midi = (() => {
     }
     return Uint8Array.from(parts.flat(2));
   }
-  return { MADE, stale, PART, solo, each, band, boost, file, tidy };
+
+  /* ---------- 확인 화면(_듣기.html)에 담아 둔 음. 그 화면(page.html)이 펴서 쓰고, 곡 목록(app.html)은 고친 것을 넣어 꺼낸다 ---------- */
+  const HELD = ['strings', 'wind', 'vocals'];      // 켜거나 불거나 부르는 악기(group.py)
+  /*
+   * D는 음 정보, MORE는 버린 음(left)과 음마다의 소리결(feel: 비슷한 음을 찾을 특징 like, 악기마다의 근거 sign, 치는 악기일 때와 켜거나 부는 악기일 때의 세기 vel). MORE는 이 기능이 생기기 전에 변환한 곡에는 없다
+   *   N      음. i는 소리결에서의 줄 번호, lost는 변환기가 버린 음, off는 뺀 음(버린 음은 처음부터 뺀 것으로 둔다), was는 처음 값, sure는 직접 고친 음, felt는 소리결이 있는 음
+   *   R      드럼
+   *   dress  음의 악기를 바꾼다. 치는 악기와 켜거나 부는 악기는 크기를 재는 때가 달라서 세기도 바꿔 준다
+   *   least  확신이 낮은 순서로 몇 %를 뺄 때, 남길 음의 가장 낮은 확신
+   */
+  function spread(D, MORE) {
+    const FEEL = (MORE && MORE.feel) || null, bytes = (s, A) => new A(Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer), WIDE = FEEL ? FEEL.wide : 0;
+    const like = FEEL && bytes(FEEL.like, Int8Array), sign = FEEL && bytes(FEEL.sign, Uint8Array), vels = FEEL && bytes(FEEL.vel, Uint8Array);
+    const note = lost => ([a, b, key, vel, p, s], i) => { if (lost) i += D.notes.length; const stem = D.stems[s]; return { i, a, b, key, vel, p, stem, off: lost, lost, sure: false, was: { stem, vel }, felt: !!like && like.subarray(i * WIDE, (i + 1) * WIDE).some(v => v) }; };
+    const N = [...D.notes.map(note(false)), ...(MORE ? MORE.left : []).map(note(true))].sort((x, y) => x.a - y.a), R = D.drums.map(([a, key, vel]) => ({ a, b: a + .08, key, vel, stem: 'drums' })), sorted = D.notes.map(n => n[4]).sort((a, b) => a - b);
+    return {
+      N, R, FEEL, WIDE, like, sign,
+      dress(n, stem) { n.stem = stem; n.vel = stem === n.was.stem || !n.felt ? n.was.vel : vels[2 * n.i + (HELD.includes(stem) ? 1 : 0)]; },
+      least: pc => (pc ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * pc / 100))] : 0),
+    };
+  }
+  /* fix: { notes: [[번호, 뺐는가, 악기], ...], muted: 끈 악기, less: 확신이 낮은 음을 몇 % 뺄지 }. page.html이 적고 serve.py가 결과 폴더에 둔다 */
+  function mend(D, MORE, fix) {
+    const { N, R, dress, least } = spread(D, MORE), by = new Map(N.map(n => [n.i, n])), low = least(fix.less), kept = n => !n.off && !fix.muted.includes(n.stem) && (n.stem === 'drums' || n.lost || n.p >= low);
+    for (const [i, off, s] of fix.notes) { const n = by.get(i); if (n && D.stems[s]) { n.off = !!off; dress(n, D.stems[s]); } }
+    return { notes: N.filter(kept), drums: R.filter(kept) };
+  }
+  return { MADE, stale, PART, solo, each, band, boost, file, tidy, spread, mend };
 })();
 if (typeof module !== 'undefined') module.exports = { Midi };
